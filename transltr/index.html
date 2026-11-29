@@ -65,6 +65,39 @@
         .icon-btn.ok { color: #4ade80; }
         .icon-btn.bad { color: #f87171; }
 
+        /* Switches, as on a phone's settings screen */
+        input.switch {
+            -webkit-appearance: none; appearance: none; flex: none; position: relative; cursor: pointer;
+            width: 2.6rem; height: 1.55rem; border-radius: 9999px; background: rgba(255,255,255,0.14);
+            transition: background-color .2s;
+        }
+        input.switch::after {
+            content: ''; position: absolute; top: 2px; left: 2px; width: calc(1.55rem - 4px); height: calc(1.55rem - 4px);
+            border-radius: 9999px; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.4); transition: transform .2s;
+        }
+        input.switch:checked { background: #0ea5e9; }
+        input.switch:checked::after { transform: translateX(1.05rem); }
+        input.switch:focus-visible { outline: 2px solid rgba(56,189,248,.7); outline-offset: 2px; }
+
+        /* Settings: a sheet of grouped rows */
+        dialog.sheet {
+            width: min(30rem, calc(100vw - 1.5rem)); max-height: min(44rem, calc(100dvh - 1.5rem)); padding: 0;
+            color: #d1d5db; background: #0c1017; border: 1px solid rgba(255,255,255,0.1); border-radius: 1.5rem;
+            box-shadow: 0 30px 80px rgba(0,0,0,.6); overflow: hidden;
+        }
+        dialog.sheet[open] { display: flex; flex-direction: column; animation: rise .2s ease-out; }
+        dialog.sheet::backdrop { background: rgba(0,0,0,.55); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+        .sheet-body { overflow-y: auto; padding: 0.25rem 1.25rem 1.5rem; }
+        .group-title { color: #6b7280; font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; margin: 1.25rem 0.25rem 0.5rem; }
+        .group { background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.07); border-radius: 1rem; }
+        .group > .item { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 3rem; padding: 0.55rem 0.9rem; font-size: 0.9rem; color: #e5e7eb; }
+        .group > .item + .item { border-top: 1px solid rgba(255,255,255,0.06); }
+        .group > .item.stack { flex-direction: column; align-items: stretch; gap: 0.4rem; }
+        .item .sub { display: block; color: #6b7280; font-size: 0.75rem; margin-top: 0.1rem; }
+        .item select.field { max-width: 60%; min-width: 0; font-size: 0.85rem; text-overflow: ellipsis; }
+        .item.stack select.field { max-width: 100%; }
+        .group-note { color: #6b7280; font-size: 0.75rem; line-height: 1.45; margin: 0.5rem 0.25rem 0; }
+
         .dot { width: 8px; height: 8px; border-radius: 9999px; flex: none; }
         .dot.pulse { animation: pulse 1.4s ease-in-out infinite; }
 
@@ -136,65 +169,18 @@
                 </div>
             </div>
 
-            <div class="flex flex-wrap items-center gap-x-6 gap-y-3 mt-5 pt-4 border-t border-white/[0.06] text-sm">
-                <div class="flex items-center gap-2.5">
-                    <span class="label">Listen to</span>
-                    <div class="seg" role="group" aria-label="Audio to translate">
-                        <button type="button" data-input="mic" aria-pressed="true">Microphone</button>
-                        <button type="button" data-input="tab" aria-pressed="false">Browser tab</button>
-                    </div>
-                </div>
-                <label id="mic-field" class="flex items-center gap-2.5 min-w-0">
-                    <span class="label">Mic</span>
-                    <select id="mic-select" class="field text-sm max-w-[14rem] min-w-0">
-                        <option value="">Default microphone</option>
-                    </select>
-                </label>
-                <label id="tab-field" class="flex items-center gap-2.5 text-gray-400 cursor-pointer" hidden>
-                    <input id="mute-tab" type="checkbox" class="accent-sky-500 w-4 h-4">
-                    Mute the tab while translating
-                </label>
-                <div class="flex items-center gap-2.5">
-                    <span class="label">Voice</span>
-                    <div class="seg" role="group" aria-label="Speak the translation">
-                        <button type="button" data-voice="off" aria-pressed="true">Off</button>
-                        <button type="button" data-voice="headphones" aria-pressed="false">Headphones</button>
-                        <button type="button" data-voice="speaker" aria-pressed="false">Speaker</button>
-                    </div>
+            <div class="flex items-center justify-between gap-4 mt-5 pt-4 border-t border-white/[0.06] text-sm">
+                <label class="flex items-center gap-3 cursor-pointer text-gray-200">
+                    <input id="speak-switch" type="checkbox" class="switch" role="switch">
+                    <span>Speak translation</span>
                     <span id="voice-activity" class="dot bg-sky-400 pulse" title="The translation is playing" aria-hidden="true" hidden></span>
-                </div>
-                <label id="output-field" class="flex items-center gap-2.5 min-w-0" hidden>
-                    <span class="label" title="Which speaker or headphones the translated voice plays through">Sound output</span>
-                    <select id="output-select" class="field text-sm max-w-[14rem] min-w-0">
-                        <option value="">System default</option>
-                    </select>
                 </label>
-                <label id="voice-name-field" class="flex items-center gap-2.5 min-w-0" hidden>
-                    <span class="label">Voice style</span>
-                    <select id="voice-name-select" class="field text-sm max-w-[17rem] min-w-0"></select>
-                </label>
-                <button id="voice-test" type="button" class="text-xs text-sky-300 hover:text-sky-200 disabled:opacity-50 disabled:cursor-default" hidden>Test voice</button>
-                <details id="advanced" class="w-full group">
-                    <summary class="cursor-pointer select-none text-gray-500 hover:text-gray-300 transition list-none flex items-center gap-1.5">
-                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4 transition group-open:rotate-90"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" /></svg>
-                        Accuracy options
-                    </summary>
-                    <div class="mt-3 grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
-                        <label class="block">
-                            <span class="label block mb-1.5">Names &amp; terms</span>
-                            <input id="terms-input" type="text" class="field w-full text-sm px-3.5 py-2.5" placeholder="e.g. Promontory, Dr. Okafor, GWU" autocomplete="off" spellcheck="false">
-                        </label>
-                        <label id="far-field-field" class="flex items-center gap-2.5 text-gray-400 cursor-pointer sm:pb-2.5">
-                            <input id="far-field" type="checkbox" class="accent-sky-500 w-4 h-4">
-                            Room microphone (speaker is far away)
-                        </label>
-                    </div>
-                    <p class="text-xs text-gray-600 mt-2">Comma-separated. Helps the translator spell names and jargon correctly.</p>
-                </details>
+                <button id="settings-btn" type="button" class="flex items-center gap-2 px-3 py-1.5 rounded-full text-gray-400 hover:text-white hover:bg-white/[0.08] transition" aria-haspopup="dialog">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5"><path stroke-linecap="round" stroke-linejoin="round" d="M10.5 6h9.75M10.5 6a1.5 1.5 0 11-3 0m3 0a1.5 1.5 0 10-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-9.75 0h9.75" /></svg>
+                    <span id="settings-summary">Settings</span>
+                </button>
             </div>
-            <p id="input-hint" class="text-xs text-gray-500 mt-2" hidden></p>
-            <p id="voice-hint" class="text-xs text-gray-500 mt-2" hidden></p>
-            <p id="voice-notice" class="text-xs text-amber-200 mt-2 flex flex-wrap items-center gap-x-3 gap-y-1" role="status" hidden></p>
+            <p id="voice-notice" class="text-xs text-amber-200 mt-3 flex flex-wrap items-center gap-x-3 gap-y-1" role="status" hidden></p>
         </section>
 
         <section class="glass rounded-3xl shadow-2xl overflow-hidden">
@@ -230,6 +216,76 @@
                 <button id="jump-btn" class="hidden absolute bottom-4 left-1/2 -translate-x-1/2 text-xs px-3.5 py-1.5 rounded-full bg-sky-500/90 hover:bg-sky-400 text-white shadow-lg shadow-sky-500/20 transition">Jump to live ↓</button>
             </div>
         </section>
+
+        <dialog id="settings" class="sheet" aria-labelledby="settings-title">
+            <div class="flex items-center justify-between px-5 pt-4 pb-2">
+                <h2 id="settings-title" class="text-lg font-normal text-gray-100">Settings</h2>
+                <button id="settings-done" type="button" class="px-3 py-1 rounded-full text-sky-400 hover:bg-white/[0.08] font-normal transition">Done</button>
+            </div>
+            <div class="sheet-body">
+                <p class="group-title">Listen to</p>
+                <div class="group">
+                    <div class="item">
+                        <span>Source</span>
+                        <div class="seg text-sm" role="group" aria-label="Audio to translate">
+                            <button type="button" data-input="mic" aria-pressed="true">Microphone</button>
+                            <button type="button" data-input="tab" aria-pressed="false">Browser tab</button>
+                        </div>
+                    </div>
+                    <label id="mic-field" class="item">
+                        <span>Microphone</span>
+                        <select id="mic-select" class="field">
+                            <option value="">System default</option>
+                        </select>
+                    </label>
+                    <label id="tab-field" class="item cursor-pointer" hidden>
+                        <span>Mute the tab while translating</span>
+                        <input id="mute-tab" type="checkbox" class="switch" role="switch">
+                    </label>
+                    <label id="far-field-field" class="item cursor-pointer">
+                        <span>Room microphone<span class="sub">The person speaking is far from the mic</span></span>
+                        <input id="far-field" type="checkbox" class="switch" role="switch">
+                    </label>
+                </div>
+                <p id="input-hint" class="group-note" hidden></p>
+
+                <p class="group-title">Spoken translation</p>
+                <div class="group">
+                    <label class="item cursor-pointer">
+                        <span>Speak translation</span>
+                        <input id="speak-switch-2" type="checkbox" class="switch" role="switch">
+                    </label>
+                    <label id="headphones-field" class="item cursor-pointer">
+                        <span>I’m wearing headphones<span class="sub">Off: the mic pauses while the voice plays</span></span>
+                        <input id="headphones-switch" type="checkbox" class="switch" role="switch">
+                    </label>
+                    <label id="voice-name-field" class="item stack" hidden>
+                        <span>Voice</span>
+                        <select id="voice-name-select" class="field w-full"></select>
+                    </label>
+                    <label id="output-field" class="item" hidden>
+                        <span>Play through</span>
+                        <select id="output-select" class="field">
+                            <option value="">System default</option>
+                        </select>
+                    </label>
+                    <div id="voice-test-field" class="item">
+                        <span>Hear a sample</span>
+                        <button id="voice-test" type="button" class="px-3 py-1 rounded-full bg-white/[0.08] hover:bg-white/[0.14] text-sky-300 text-sm disabled:opacity-50 disabled:cursor-default transition">Play</button>
+                    </div>
+                </div>
+                <p id="voice-hint" class="group-note" hidden></p>
+
+                <p class="group-title">Accuracy</p>
+                <div class="group">
+                    <label class="item stack">
+                        <span>Names &amp; terms</span>
+                        <input id="terms-input" type="text" class="field w-full text-sm px-3.5 py-2.5" placeholder="e.g. Promontory, Dr. Okafor, GWU" autocomplete="off" spellcheck="false">
+                    </label>
+                </div>
+                <p class="group-note">Comma-separated. Helps the translator spell names and jargon correctly.</p>
+            </div>
+        </dialog>
 
         <footer class="text-center text-xs text-gray-600 mt-4 px-4">
             Press <kbd class="text-gray-400">Space</kbd> to start or stop. Translations and the translated voice are AI-generated and may contain mistakes.
@@ -357,7 +413,9 @@
             source: $('source-language-select'), target: $('target-language-select'), swap: $('swap-btn'),
             modeHint: $('mode-hint'), toggle: $('toggle-btn'), toggleLabel: $('toggle-label'),
             status: $('status'), statusDot: $('status-dot'), meter: $('meter'),
-            voiceButtons: [...document.querySelectorAll('[data-voice]')], voiceHint: $('voice-hint'),
+            speak: $('speak-switch'), speak2: $('speak-switch-2'), headphones: $('headphones-switch'), headphonesField: $('headphones-field'),
+            settings: $('settings'), settingsBtn: $('settings-btn'), settingsDone: $('settings-done'), settingsSummary: $('settings-summary'),
+            voiceTestField: $('voice-test-field'), voiceHint: $('voice-hint'),
             voiceNotice: $('voice-notice'), voiceActivity: $('voice-activity'), voiceTest: $('voice-test'),
             outputField: $('output-field'), output: $('output-select'),
             voiceNameField: $('voice-name-field'), voiceName: $('voice-name-select'),
@@ -376,6 +434,8 @@
         // ---------------------------------------------------------------------------------------
         const prefs = (() => { try { return JSON.parse(localStorage.getItem('transltr.prefs') || '{}') || {}; } catch { return {}; } })();
         let voiceMode = ['off', 'headphones', 'speaker'].includes(prefs.voice) ? prefs.voice : 'off';
+        // Remembered while the voice is off, so turning it back on doesn't ask again.
+        let wearingHeadphones = voiceMode === 'off' ? prefs.headphones === true : voiceMode === 'headphones';
         // Accurate by default: instant interpretation paraphrases ("almost doubled" became "doubled",
         // "revenue" became "order book" in replayed French); accurate mode translates what was said.
         let translationMode = prefs.mode === 'instant' ? 'instant' : 'accurate';
@@ -404,7 +464,7 @@
         function savePrefs() {
             try {
                 localStorage.setItem('transltr.prefs', JSON.stringify({
-                    source: els.source.value, target: els.target.value, voice: voiceMode,
+                    source: els.source.value, target: els.target.value, voice: voiceMode, headphones: wearingHeadphones,
                     farField: els.farField.checked, terms: els.terms.value, mic: els.mic.value, font: fontIndex,
                     input: inputMode, muteTab: els.muteTab.checked, mode: translationMode, output: els.output.value,
                     voiceName: voiceChoice.accurate, instantVoice: voiceChoice.instant,
@@ -1431,7 +1491,7 @@
                     while (performance.now() < until && (this.queue.includes(entry) || this.speaking || this.playing)) await sleep(200);
                 } finally {
                     els.voiceTest.disabled = false;
-                    els.voiceTest.textContent = 'Test voice';
+                    els.voiceTest.textContent = 'Play';
                 }
             },
         };
@@ -1520,6 +1580,7 @@
                 devices.forEach((d, i) => els.output.add(new Option(d.label || `Speaker ${i + 1}`, d.deviceId)));
                 els.output.value = devices.some((d) => d.deviceId === wanted) ? wanted : '';
                 if (els.output.value !== voice.appliedOutput || els.output.value !== voice.outputId) voice.setOutput(els.output.value, { quiet: true });
+                applyVoiceMode();   // the picker shows once there is a choice to make
             } catch { /* keep the default option */ }
         }
 
@@ -2287,33 +2348,39 @@
                 voiceChoice.shownFor = mode;
                 const name = (v) => v[0].toUpperCase() + v.slice(1) + (VOICE_NOTES[v] ? ` — ${VOICE_NOTES[v]}` : '');
                 const options = voiceChoice.list.map((v) => new Option(name(v), v));
-                if (mode === 'instant') options.unshift(new Option('Interpreter — fastest, speaks as you talk', ''));
+                if (mode === 'instant') options.unshift(new Option('Interpreter — fastest, speaks while you talk', ''));
                 els.voiceName.replaceChildren(...options);
             }
             els.voiceName.value = currentVoice();
         }
 
         function applyVoiceMode() {
-            for (const b of els.voiceButtons) b.setAttribute('aria-pressed', String(b.dataset.voice === voiceMode));
+            const on = voiceMode !== 'off';
+            els.speak.checked = els.speak2.checked = on;
+            els.headphones.checked = wearingHeadphones;
+            // A shared tab isn't heard through the microphone, so headphones make no difference there.
+            els.headphonesField.hidden = !on || inputMode === 'tab';
+            els.voiceTestField.hidden = !on;
+            els.settingsSummary.textContent = inputMode === 'tab' ? 'Browser tab' : 'Settings';
             // OpenAI's usage policies require telling listeners the voice is AI-generated.
             const disclosure = 'The voice you hear is AI-generated, not a human interpreter.';
             const hints = {
                 off: '',
-                headphones: `Translated speech plays as it’s produced. Use headphones so the microphone doesn’t pick it up. ${disclosure}`,
-                speaker: `The translation plays out loud. The microphone pauses while only the device is speaking, so the translation isn’t translated again. ${disclosure}`,
+                headphones: `The microphone stays on while the voice plays, so nothing you say is missed. ${disclosure}`,
+                speaker: `The microphone pauses while the voice is playing, so the translation isn’t picked up and translated again. ${disclosure}`,
             };
             if (inputMode === 'tab') {
                 hints.headphones = hints.speaker = (els.muteTab.checked
                     ? 'Translated speech plays in this tab, and the shared tab is muted, so you hear only the translation.'
-                    : 'Translated speech plays in this tab. Turn on “Mute the tab while translating” to hear only the translation.') + ` ${disclosure}`;
+                    : 'Translated speech plays in this tab. Turn on “Mute the tab while translating” above to hear only the translation.') + ` ${disclosure}`;
             }
             if (voiceMode !== 'off' && instantOwnVoice()) {
                 hints[voiceMode] += ' Your chosen voice reads each sentence once it’s complete, a moment after the text; “Interpreter” speaks sooner.';
             }
             els.voiceHint.textContent = hints[voiceMode];
             els.voiceHint.hidden = voiceMode === 'off';
-            els.outputField.hidden = voiceMode === 'off' || !OUTPUT_PICKER;
-            els.voiceTest.hidden = voiceMode === 'off';
+            // Only worth showing when there is a choice: two devices or more besides the system's default.
+            els.outputField.hidden = voiceMode === 'off' || !OUTPUT_PICKER || els.output.length < 3;
             // The chosen voice reads Accurate translations. Instant plays the interpreter's own voice,
             // which the service doesn't let anyone choose.
             syncVoiceChoice();
@@ -2322,20 +2389,29 @@
                 els.voiceActivity.hidden = true;
             }
         }
-        for (const b of els.voiceButtons) {
-            b.addEventListener('click', () => {
-                voiceMode = b.dataset.voice;
-                if (voiceMode === 'off') voice.clear();
-                else {
-                    voice.unlock();
-                    populateOutputs();
-                }
-                voice.applyRouting();
-                applyVoiceMode();
-                savePrefs();
-                if (session.active) capture.route();
-            });
+        function setVoiceMode(mode) {
+            voiceMode = mode;
+            if (voiceMode === 'off') voice.clear();
+            else {
+                voice.unlock();
+                populateOutputs();
+            }
+            voice.applyRouting();
+            applyVoiceMode();
+            savePrefs();
+            if (session.active) capture.route();
         }
+        for (const el of [els.speak, els.speak2]) {
+            el.addEventListener('change', () => setVoiceMode(el.checked ? (wearingHeadphones ? 'headphones' : 'speaker') : 'off'));
+        }
+        els.headphones.addEventListener('change', () => {
+            wearingHeadphones = els.headphones.checked;
+            setVoiceMode(voiceMode === 'off' ? 'off' : wearingHeadphones ? 'headphones' : 'speaker');
+        });
+
+        els.settingsBtn.addEventListener('click', () => els.settings.showModal());
+        els.settingsDone.addEventListener('click', () => els.settings.close());
+        els.settings.addEventListener('click', (e) => { if (e.target === els.settings) els.settings.close(); });   // the backdrop
 
         function applyInputMode() {
             const tab = inputMode === 'tab';
@@ -2410,7 +2486,7 @@
 
         els.toggle.addEventListener('click', () => (session.active ? stop() : start()));
         document.addEventListener('keydown', (e) => {
-            if (e.code !== 'Space' || e.repeat || e.altKey || e.ctrlKey || e.metaKey) return;
+            if (e.code !== 'Space' || e.repeat || e.altKey || e.ctrlKey || e.metaKey || els.settings.open) return;
             if (e.target.closest('input, select, textarea, button, summary, [contenteditable]')) return;
             e.preventDefault();
             session.active ? stop() : start();
