@@ -150,6 +150,9 @@
                     <button type="button" data-mode="accurate" aria-pressed="true" title="Each sentence translated in full as it ends">Accurate</button>
                     <button type="button" data-mode="instant" aria-pressed="false" title="Translation flows while you speak, but paraphrases more">Instant</button>
                 </div>
+                <button id="mode-info" type="button" class="icon-btn" aria-label="Accurate or Instant: what’s the difference?" title="What’s the difference?" aria-haspopup="dialog">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5"><path stroke-linecap="round" stroke-linejoin="round" d="M11.25 11.25l.041-.02a.75.75 0 011.063.852l-.708 2.836a.75.75 0 001.063.853l.041-.021M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9-3.75h.008v.008H12V8.25z" /></svg>
+                </button>
                 <p id="mode-hint" class="text-xs text-gray-500 min-h-[1rem] flex-1 min-w-[12rem]"></p>
             </div>
 
@@ -284,6 +287,35 @@
                     </label>
                 </div>
                 <p class="group-note">Comma-separated. Helps the translator spell names and jargon correctly.</p>
+            </div>
+        </dialog>
+
+        <dialog id="mode-help" class="sheet" aria-labelledby="mode-help-title">
+            <div class="flex items-center justify-between px-5 pt-4 pb-2">
+                <h2 id="mode-help-title" class="text-lg font-normal text-gray-100">Accurate or Instant?</h2>
+                <button id="mode-help-done" type="button" class="px-3 py-1 rounded-full text-sky-400 hover:bg-white/[0.08] font-normal transition">Done</button>
+            </div>
+            <div class="sheet-body">
+                <p class="group-note" style="margin-top:0">Both show the speaker’s words live. They differ in when the translation appears and how closely it follows what was said.</p>
+
+                <p class="group-title">Accurate</p>
+                <div class="group">
+                    <div class="item"><span>Best when wording matters<span class="sub">Meetings, numbers, names</span></span></div>
+                    <div class="item"><span>A draft while the sentence is spoken, then the full translation when it ends</span></div>
+                    <div class="item"><span>Translates what was actually said</span></div>
+                    <div class="item"><span>The voice you choose reads each finished sentence</span></div>
+                    <div class="item"><span>Works in every language</span></div>
+                </div>
+
+                <p class="group-title">Instant</p>
+                <div class="group">
+                    <div class="item"><span>Best for keeping up with a fast conversation</span></div>
+                    <div class="item"><span>The translation flows a second or two behind the speaker</span></div>
+                    <div class="item"><span>Paraphrases more, like a live interpreter<span class="sub">Small details can change</span></span></div>
+                    <div class="item"><span>The interpreter’s voice speaks while the person is talking<span class="sub">A voice you choose speaks about a sentence later</span></span></div>
+                    <div class="item"><span>Available for some languages<span id="instant-languages" class="sub"></span></span></div>
+                </div>
+                <p class="group-note">For any other language, Instant switches to Accurate by itself.</p>
             </div>
         </dialog>
 
@@ -2409,6 +2441,11 @@
             setVoiceMode(voiceMode === 'off' ? 'off' : wearingHeadphones ? 'headphones' : 'speaker');
         });
 
+        const modeHelp = $('mode-help');
+        $('instant-languages').textContent = LANGUAGES.filter(([code]) => INSTANT_TARGETS.has(code)).map(([, name]) => name).join(', ');
+        $('mode-info').addEventListener('click', () => modeHelp.showModal());
+        $('mode-help-done').addEventListener('click', () => modeHelp.close());
+        modeHelp.addEventListener('click', (e) => { if (e.target === modeHelp) modeHelp.close(); });   // the backdrop
         els.settingsBtn.addEventListener('click', () => els.settings.showModal());
         els.settingsDone.addEventListener('click', () => els.settings.close());
         els.settings.addEventListener('click', (e) => { if (e.target === els.settings) els.settings.close(); });   // the backdrop
@@ -2486,7 +2523,7 @@
 
         els.toggle.addEventListener('click', () => (session.active ? stop() : start()));
         document.addEventListener('keydown', (e) => {
-            if (e.code !== 'Space' || e.repeat || e.altKey || e.ctrlKey || e.metaKey || els.settings.open) return;
+            if (e.code !== 'Space' || e.repeat || e.altKey || e.ctrlKey || e.metaKey || document.querySelector('dialog[open]')) return;
             if (e.target.closest('input, select, textarea, button, summary, [contenteditable]')) return;
             e.preventDefault();
             session.active ? stop() : start();
