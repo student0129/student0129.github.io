@@ -169,6 +169,10 @@
                         <option value="">Default speaker</option>
                     </select>
                 </label>
+                <label id="voice-name-field" class="flex items-center gap-2.5 min-w-0" hidden>
+                    <span class="label">Voice style</span>
+                    <select id="voice-name-select" class="field text-sm max-w-[10rem] min-w-0"></select>
+                </label>
                 <button id="voice-test" type="button" class="text-xs text-sky-300 hover:text-sky-200 disabled:opacity-50 disabled:cursor-default" hidden>Test voice</button>
                 <details id="advanced" class="w-full group">
                     <summary class="cursor-pointer select-none text-gray-500 hover:text-gray-300 transition list-none flex items-center gap-1.5">
@@ -356,6 +360,7 @@
             voiceButtons: [...document.querySelectorAll('[data-voice]')], voiceHint: $('voice-hint'),
             voiceNotice: $('voice-notice'), voiceActivity: $('voice-activity'), voiceTest: $('voice-test'),
             outputField: $('output-field'), output: $('output-select'),
+            voiceNameField: $('voice-name-field'), voiceName: $('voice-name-select'),
             modeButtons: [...document.querySelectorAll('[data-mode]')],
             inputButtons: [...document.querySelectorAll('[data-input]')], inputHint: $('input-hint'),
             micField: $('mic-field'), tabField: $('tab-field'), muteTab: $('mute-tab'), farFieldField: $('far-field-field'),
@@ -388,6 +393,7 @@
                     source: els.source.value, target: els.target.value, voice: voiceMode,
                     farField: els.farField.checked, terms: els.terms.value, mic: els.mic.value, font: fontIndex,
                     input: inputMode, muteTab: els.muteTab.checked, mode: translationMode, output: els.output.value,
+                    voiceName: els.voiceName.value || prefs.voiceName || '',
                 }));
             } catch { /* private mode */ }
         }
@@ -1280,7 +1286,7 @@
             async speak(text, language) {
                 const controller = new AbortController();
                 this.controller = controller;
-                const res = await request('/api/transltr/speak', { text, language }, { signal: controller.signal });
+                const res = await request('/api/transltr/speak', { text, language, voice: els.voiceName.value || undefined }, { signal: controller.signal });
                 if (!res.ok || !res.body) throw Object.assign(failure(`speak answered ${res.status}`), { status: res.status });
                 const reader = res.body.getReader();
                 let pending = new Uint8Array(0);
@@ -1470,6 +1476,19 @@
                     hideVoiceNotice();
                 },
             });
+        }
+
+        // The voices the server offers, its default first. An older server offers none: no picker.
+        async function populateVoices() {
+            try {
+                const res = await fetch(`${API}/api/transltr/voices`);
+                const json = res.ok ? await res.json() : null;
+                const voices = json && Array.isArray(json.voices) ? json.voices.filter((v) => typeof v === 'string' && /^[a-z]{2,20}$/.test(v)) : [];
+                if (voices.length < 2) return;
+                els.voiceName.replaceChildren(...voices.map((v) => new Option(v[0].toUpperCase() + v.slice(1) + (v === json.default ? ' (default)' : ''), v)));
+                els.voiceName.value = voices.includes(prefs.voiceName) ? prefs.voiceName : voices[0];
+                applyVoiceMode();
+            } catch { /* no picker */ }
         }
 
         async function populateOutputs() {
@@ -2135,7 +2154,7 @@
             readAloudButton = button;
             button.classList.add('busy');
             try {
-                const res = await request('/api/tts', { text, language }, { timeout: 60000 });
+                const res = await request('/api/tts', { text, language, voice: els.voiceName.value || undefined }, { timeout: 60000 });
                 if (!res.ok) throw new Error(`TTS ${res.status}`);
                 const blob = await res.blob();
                 if (readAloudButton !== button) return;
@@ -2171,6 +2190,7 @@
         }
 
         function updateModeHint() {
+            syncVoiceChoice();
             const target = NAMES[els.target.value];
             for (const b of els.modeButtons) b.setAttribute('aria-pressed', String(b.dataset.mode === translationMode));
             if (els.source.value === els.target.value) {
@@ -2227,6 +2247,15 @@
             onLanguageChange();
         });
 
+        // The chosen voice reads Accurate translations. Instant plays the interpreter's own voice, which
+        // the service doesn't let anyone choose.
+        function syncVoiceChoice() {
+            const ownVoice = transcript.mode() !== 'instant';
+            els.voiceNameField.hidden = voiceMode === 'off' || els.voiceName.length < 2;
+            els.voiceName.disabled = !ownVoice;
+            els.voiceNameField.title = ownVoice ? '' : 'Instant uses the interpreter’s own voice. Switch to Accurate to choose a voice.';
+        }
+
         function applyVoiceMode() {
             for (const b of els.voiceButtons) b.setAttribute('aria-pressed', String(b.dataset.voice === voiceMode));
             // OpenAI's usage policies require telling listeners the voice is AI-generated.
@@ -2245,6 +2274,9 @@
             els.voiceHint.hidden = voiceMode === 'off';
             els.outputField.hidden = voiceMode === 'off' || !OUTPUT_PICKER;
             els.voiceTest.hidden = voiceMode === 'off';
+            // The chosen voice reads Accurate translations. Instant plays the interpreter's own voice,
+            // which the service doesn't let anyone choose.
+            syncVoiceChoice();
             if (voiceMode === 'off') {
                 hideVoiceNotice();
                 els.voiceActivity.hidden = true;
@@ -2310,6 +2342,10 @@
             voice.setOutput(els.output.value);
         });
         els.voiceTest.addEventListener('click', () => voice.test());
+        els.voiceName.addEventListener('change', () => {
+            savePrefs();
+            if (!session.active && voiceMode !== 'off') voice.test();   // hear the choice right away
+        });
         if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) {
             navigator.mediaDevices.addEventListener('devicechange', () => {
                 populateMics();
@@ -2400,6 +2436,7 @@
         wakeServer();
         presession.warm();
         populateOutputs();
+        populateVoices();
     })();
     </script>
 </body>
