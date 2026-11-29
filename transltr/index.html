@@ -164,14 +164,14 @@
                     <span id="voice-activity" class="dot bg-sky-400 pulse" title="The translation is playing" aria-hidden="true" hidden></span>
                 </div>
                 <label id="output-field" class="flex items-center gap-2.5 min-w-0" hidden>
-                    <span class="label">Play on</span>
+                    <span class="label" title="Which speaker or headphones the translated voice plays through">Sound output</span>
                     <select id="output-select" class="field text-sm max-w-[14rem] min-w-0">
-                        <option value="">Default speaker</option>
+                        <option value="">System default</option>
                     </select>
                 </label>
                 <label id="voice-name-field" class="flex items-center gap-2.5 min-w-0" hidden>
                     <span class="label">Voice style</span>
-                    <select id="voice-name-select" class="field text-sm max-w-[10rem] min-w-0"></select>
+                    <select id="voice-name-select" class="field text-sm max-w-[17rem] min-w-0"></select>
                 </label>
                 <button id="voice-test" type="button" class="text-xs text-sky-300 hover:text-sky-200 disabled:opacity-50 disabled:cursor-default" hidden>Test voice</button>
                 <details id="advanced" class="w-full group">
@@ -387,13 +387,27 @@
         let inputMode = prefs.input === 'tab' && TAB_CAPTURE ? 'tab' : 'mic';
         let fontIndex = Number.isInteger(prefs.font) && FONT_SCALES[prefs.font] ? prefs.font : 1;
 
+        // The voice that reads translations aloud. Accurate always uses one of the server's voices.
+        // Instant plays the interpreter's own voice ('' here) unless a voice is chosen: then the
+        // interpreter is silenced and the chosen voice reads each sentence once it is complete.
+        const voiceChoice = {
+            list: [], shownFor: '',
+            accurate: typeof prefs.voiceName === 'string' ? prefs.voiceName : '',
+            instant: typeof prefs.instantVoice === 'string' ? prefs.instantVoice : '',
+        };
+        const currentVoice = () => {
+            const chosen = transcript.mode() === 'instant' ? voiceChoice.instant : voiceChoice.accurate;
+            return voiceChoice.list.includes(chosen) ? chosen : '';
+        };
+        const instantOwnVoice = () => transcript.mode() === 'instant' && !!currentVoice();
+
         function savePrefs() {
             try {
                 localStorage.setItem('transltr.prefs', JSON.stringify({
                     source: els.source.value, target: els.target.value, voice: voiceMode,
                     farField: els.farField.checked, terms: els.terms.value, mic: els.mic.value, font: fontIndex,
                     input: inputMode, muteTab: els.muteTab.checked, mode: translationMode, output: els.output.value,
-                    voiceName: els.voiceName.value || prefs.voiceName || '',
+                    voiceName: voiceChoice.accurate, instantVoice: voiceChoice.instant,
                 }));
             } catch { /* private mode */ }
         }
@@ -1196,7 +1210,7 @@
                 if (this.el) this.el.srcObject = null;
             },
 
-            // "Play on": the same device for both voices. Chrome and Edge only; elsewhere the system's.
+            // "Sound output": the same device for both voices. Chrome and Edge only; elsewhere the system's.
             // Before microphone permission a named device can't be chosen yet; it's applied again once the
             // device list loads.
             setOutput(deviceId, { quiet = false } = {}) {
@@ -1214,7 +1228,7 @@
             },
 
             applyRouting() {
-                if (this.el) this.el.muted = voiceMode === 'off' || transcript.mode() !== 'instant';
+                if (this.el) this.el.muted = voiceMode === 'off' || transcript.mode() !== 'instant' || instantOwnVoice();
             },
 
             sampleRemote() {
@@ -1286,7 +1300,7 @@
             async speak(text, language) {
                 const controller = new AbortController();
                 this.controller = controller;
-                const res = await request('/api/transltr/speak', { text, language, voice: els.voiceName.value || undefined }, { signal: controller.signal });
+                const res = await request('/api/transltr/speak', { text, language, voice: currentVoice() || undefined }, { signal: controller.signal });
                 if (!res.ok || !res.body) throw Object.assign(failure(`speak answered ${res.status}`), { status: res.status });
                 const reader = res.body.getReader();
                 let pending = new Uint8Array(0);
@@ -1485,9 +1499,12 @@
                 const json = res.ok ? await res.json() : null;
                 const voices = json && Array.isArray(json.voices) ? json.voices.filter((v) => typeof v === 'string' && /^[a-z]{2,20}$/.test(v)) : [];
                 if (voices.length < 2) return;
-                els.voiceName.replaceChildren(...voices.map((v) => new Option(v[0].toUpperCase() + v.slice(1) + (v === json.default ? ' (default)' : ''), v)));
-                els.voiceName.value = voices.includes(prefs.voiceName) ? prefs.voiceName : voices[0];
+                voiceChoice.list = voices;
+                if (!voices.includes(voiceChoice.accurate)) voiceChoice.accurate = voices[0];
+                if (!voices.includes(voiceChoice.instant)) voiceChoice.instant = '';
+                voiceChoice.shownFor = '';
                 applyVoiceMode();
+                voice.applyRouting();
             } catch { /* no picker */ }
         }
 
@@ -1716,7 +1733,14 @@
                     if (!hasWords(row.source) && !hasWords(row.translation)) return this.remove(row);
                     this.lettersHeard += letterCount(row.source);
                     this.lettersInterpreted += letterCount(row.translation);
-                    if (this.mode() === 'instant' && voiceMode !== 'off') spoken.add(row.translation);
+                    if (this.mode() === 'instant' && voiceMode !== 'off') {
+                        if (instantOwnVoice() && hasWords(row.translation)) {
+                            voice.queue.push({ row, text: row.translation.trim(), at: Date.now() });
+                            voice.pump();   // adds the line to `spoken` as it starts
+                        } else {
+                            spoken.add(row.translation);
+                        }
+                    }
                     this.render(row);
                     this.repair(row);
                     return;
@@ -2154,7 +2178,7 @@
             readAloudButton = button;
             button.classList.add('busy');
             try {
-                const res = await request('/api/tts', { text, language, voice: els.voiceName.value || undefined }, { timeout: 60000 });
+                const res = await request('/api/tts', { text, language, voice: currentVoice() || undefined }, { timeout: 60000 });
                 if (!res.ok) throw new Error(`TTS ${res.status}`);
                 const blob = await res.blob();
                 if (readAloudButton !== button) return;
@@ -2227,10 +2251,11 @@
                 if (b.dataset.mode === translationMode) return;
                 translationMode = b.dataset.mode;
                 updateModeHint();
+                applyVoiceMode();
                 savePrefs();
                 if (!session.active) return;
                 transcript.closeRow();
-                if (transcript.mode() === 'instant') voice.clear();   // the interpreter's own voice takes over
+                if (transcript.mode() === 'instant' && !instantOwnVoice()) voice.clear();   // the interpreter's own voice takes over
                 voice.applyRouting();
                 if (needsReopen()) scheduleReopen();
                 else if (session.phase === 'live') setPhase('live');
@@ -2247,13 +2272,25 @@
             onLanguageChange();
         });
 
-        // The chosen voice reads Accurate translations. Instant plays the interpreter's own voice, which
-        // the service doesn't let anyone choose.
+        // A few words on how each voice sounds, so the list isn't just names.
+        const VOICE_NOTES = {
+            marin: 'warm, natural, higher', cedar: 'calm, natural, lower', coral: 'bright, friendly, higher',
+            sage: 'soft, gentle, higher', ash: 'clear, confident, lower', ballad: 'expressive, storyteller, lower',
+            verse: 'lively, energetic, lower', nova: 'upbeat, youthful, higher', onyx: 'deep, steady, lowest',
+        };
+
+        // The picker lists the server's voices; in Instant, the interpreter's own voice comes first.
         function syncVoiceChoice() {
-            const ownVoice = transcript.mode() !== 'instant';
-            els.voiceNameField.hidden = voiceMode === 'off' || els.voiceName.length < 2;
-            els.voiceName.disabled = !ownVoice;
-            els.voiceNameField.title = ownVoice ? '' : 'Instant uses the interpreter’s own voice. Switch to Accurate to choose a voice.';
+            const mode = transcript.mode();
+            els.voiceNameField.hidden = voiceMode === 'off' || voiceChoice.list.length < 2;
+            if (voiceChoice.shownFor !== mode && voiceChoice.list.length) {
+                voiceChoice.shownFor = mode;
+                const name = (v) => v[0].toUpperCase() + v.slice(1) + (VOICE_NOTES[v] ? ` — ${VOICE_NOTES[v]}` : '');
+                const options = voiceChoice.list.map((v) => new Option(name(v), v));
+                if (mode === 'instant') options.unshift(new Option('Interpreter — fastest, speaks as you talk', ''));
+                els.voiceName.replaceChildren(...options);
+            }
+            els.voiceName.value = currentVoice();
         }
 
         function applyVoiceMode() {
@@ -2269,6 +2306,9 @@
                 hints.headphones = hints.speaker = (els.muteTab.checked
                     ? 'Translated speech plays in this tab, and the shared tab is muted, so you hear only the translation.'
                     : 'Translated speech plays in this tab. Turn on “Mute the tab while translating” to hear only the translation.') + ` ${disclosure}`;
+            }
+            if (voiceMode !== 'off' && instantOwnVoice()) {
+                hints[voiceMode] += ' Your chosen voice reads each sentence once it’s complete, a moment after the text; “Interpreter” speaks sooner.';
             }
             els.voiceHint.textContent = hints[voiceMode];
             els.voiceHint.hidden = voiceMode === 'off';
@@ -2343,8 +2383,12 @@
         });
         els.voiceTest.addEventListener('click', () => voice.test());
         els.voiceName.addEventListener('change', () => {
+            voiceChoice[transcript.mode() === 'instant' ? 'instant' : 'accurate'] = els.voiceName.value;
             savePrefs();
-            if (!session.active && voiceMode !== 'off') voice.test();   // hear the choice right away
+            if (!instantOwnVoice()) voice.clear();   // back to the interpreter: drop lines waiting to be read
+            voice.applyRouting();
+            applyVoiceMode();
+            if (!session.active && voiceMode !== 'off' && currentVoice()) voice.test();   // hear the choice right away
         });
         if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) {
             navigator.mediaDevices.addEventListener('devicechange', () => {
