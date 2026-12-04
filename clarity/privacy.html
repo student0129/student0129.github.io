@@ -40,7 +40,7 @@
     <p class="label">Legal</p>
     <h1 class="doc__title">Privacy Policy</h1>
     <div class="doc__meta">
-      <span>Last updated: November 24, 2026</span>
+      <span>Last updated: December 4, 2026</span>
       <span>Effective: August 31, 2026</span>
       <span>Applies to: Clarity for iOS (com.promontoryai.Clarity)</span>
     </div>
@@ -280,8 +280,10 @@
       <li><strong>It is not advice.</strong> AI-generated output is informational only, may be incomplete or wrong, and is not financial, investment, tax, or legal advice. See our <a href="terms.html">Terms of Service</a>.</li>
     </ul>
     <p>
-      You can delete your assistant conversation from within the App at any time, and it is purged
-      automatically on the schedule set out in <a href="#retention">Data retention</a>.
+      You can delete your assistant conversation from within the App at any time (Delete
+      conversation, on the assistant screen), which erases it from our servers and from your
+      device; otherwise it is purged automatically on the schedule set out in
+      <a href="#retention">Data retention</a>.
     </p>
 
     <h2 id="sharing">7. How we share information</h2>
@@ -372,12 +374,20 @@
     </p>
     <h3>On your device</h3>
     <p>
-      The App keeps a local copy of your information so it works smoothly and can hold changes
-      made while you are offline until they sync. Your authentication tokens and account record
-      are stored in the iOS Keychain, and the cached financial profile — income, balances, net
-      worth — is encrypted at rest with AES-GCM under a 256-bit key that is generated on your
-      device, held in the Keychain, and never leaves it or is transmitted to us. Removing the App
-      removes this local copy.
+      The App keeps a local copy of your information so it opens quickly, works without a
+      connection, and can hold changes you make while you are offline until they are sent. Your
+      authentication tokens and account record are stored in the iOS Keychain. Everything else it
+      keeps — your financial profile (income, balances, net worth), the last version of each
+      screen it showed you (such as your goals and their progress, your statements, score history,
+      household, and Your questions), text written by AI (explanations, summaries, and insights),
+      your assistant conversation, and changes waiting to be sent — is encrypted at rest with AES-
+      GCM under a 256-bit key that is generated on your device, held in the Keychain, and never
+      leaves it or is transmitted to us. Signing out erases these copies. If your session ends
+      without you signing out (for example, after you change your password on another device),
+      changes waiting to be sent are kept, encrypted, and sent only if you sign in to the same
+      account again on that device. The copy of your assistant conversation holds no message older
+      than 30 days, and deleting the conversation in the App erases it from your device as well as
+      from our servers. Removing the App removes this local copy.
     </p>
     <p>
       If you add the Clarity widget to your Home Screen, the App leaves your two scores and the
@@ -420,7 +430,7 @@
           </tr>
           <tr>
             <td>Assistant conversation history</td>
-            <td>30 days from the date of each message, then purged automatically. You can delete it sooner from within the App</td>
+            <td>30 days from the date of each message, then purged automatically, on our servers and on your device. You can delete it sooner from within the App</td>
           </tr>
           <tr>
             <td>Cached explanations, summaries, and insights</td>
