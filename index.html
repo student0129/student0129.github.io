@@ -255,6 +255,326 @@
             }
         }
 
+        /* Cookie Consent Notification Styles - Version 6 */
+        .consent-notification {
+            position: fixed;
+            bottom: 20px;
+            left: 20px;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 16px;
+            padding: 24px;
+            max-width: 400px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            z-index: 10000;
+            display: none;
+            transform: translateX(-100%);
+            opacity: 0;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            font-family: 'IBM Plex Sans', sans-serif;
+        }
+        
+        .consent-notification.show {
+            display: block;
+            transform: translateX(0);
+            opacity: 1;
+        }
+        
+        .notification-content {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+        
+        .notification-title {
+            font-size: 16px;
+            font-weight: 400;
+            color: #1a1a1a;
+            margin: 0;
+            letter-spacing: -0.01em;
+        }
+        
+        .notification-text {
+            font-size: 14px;
+            font-weight: 200;
+            color: #6b7280;
+            line-height: 1.5;
+            margin: 0;
+        }
+        
+        .notification-text a {
+            color: #1a1a1a;
+            text-decoration: none;
+            border-bottom: 1px solid rgba(26, 26, 26, 0.3);
+            transition: border-color 0.2s ease;
+        }
+        
+        .notification-text a:hover {
+            border-bottom-color: #1a1a1a;
+        }
+        
+        .notification-buttons {
+            display: flex;
+            gap: 12px;
+        }
+        
+        .notification-btn {
+            padding: 10px 20px;
+            border: 1px solid rgba(107, 114, 128, 0.3);
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 200;
+            font-family: 'IBM Plex Sans', sans-serif;
+            cursor: pointer;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            background: transparent;
+            color: #374151;
+            flex: 1;
+            text-align: center;
+            letter-spacing: -0.01em;
+        }
+        
+        .btn-accept {
+            background: #1a1a1a;
+            border-color: #1a1a1a;
+            color: white;
+        }
+        
+        .btn-accept:hover {
+            background: #2d2d2d;
+            border-color: #2d2d2d;
+            transform: translateY(-1px);
+        }
+        
+        .btn-decline:hover {
+            background: rgba(107, 114, 128, 0.05);
+            border-color: rgba(107, 114, 128, 0.5);
+            transform: translateY(-1px);
+        }
+        
+        .notification-settings {
+            margin-top: 8px;
+            text-align: center;
+        }
+        
+        .settings-link {
+            color: #6b7280;
+            text-decoration: none;
+            font-size: 12px;
+            font-weight: 200;
+            border-bottom: 1px solid rgba(107, 114, 128, 0.3);
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        
+        .settings-link:hover {
+            color: #1a1a1a;
+            border-bottom-color: #1a1a1a;
+        }
+        
+        .close-btn {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            background: none;
+            border: none;
+            font-size: 16px;
+            color: #9ca3af;
+            cursor: pointer;
+            width: 24px;
+            height: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 4px;
+            transition: all 0.2s ease;
+            font-family: 'IBM Plex Sans', sans-serif;
+            font-weight: 200;
+        }
+        
+        .close-btn:hover {
+            background: rgba(156, 163, 175, 0.1);
+            color: #6b7280;
+        }
+        
+        /* Preferences Modal */
+        .preferences-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.4);
+            backdrop-filter: blur(8px);
+            z-index: 10001;
+            display: none;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            font-family: 'IBM Plex Sans', sans-serif;
+        }
+        
+        .preferences-modal.show {
+            display: flex;
+        }
+        
+        .preferences-content {
+            background: rgba(255, 255, 255, 0.98);
+            backdrop-filter: blur(20px);
+            border-radius: 16px;
+            padding: 32px;
+            max-width: 500px;
+            width: 100%;
+            max-height: 80vh;
+            overflow-y: auto;
+            box-shadow: 0 25px 50px rgba(0, 0, 0, 0.15);
+        }
+        
+        .preferences-header {
+            margin-bottom: 24px;
+        }
+        
+        .preferences-title {
+            font-size: 20px;
+            font-weight: 400;
+            color: #1a1a1a;
+            margin: 0 0 8px 0;
+            letter-spacing: -0.02em;
+        }
+        
+        .preferences-subtitle {
+            font-size: 14px;
+            font-weight: 200;
+            color: #6b7280;
+            margin: 0;
+        }
+        
+        .cookie-category {
+            margin-bottom: 20px;
+            padding: 20px;
+            border: 1px solid rgba(229, 231, 235, 0.6);
+            border-radius: 12px;
+            background: rgba(249, 250, 251, 0.5);
+        }
+        
+        .category-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+        
+        .category-title {
+            font-weight: 400;
+            font-size: 16px;
+            color: #1a1a1a;
+            margin: 0;
+            letter-spacing: -0.01em;
+        }
+        
+        .toggle-switch {
+            position: relative;
+            width: 44px;
+            height: 24px;
+            background: #e5e7eb;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: background-color 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        .toggle-switch.active {
+            background: #1a1a1a;
+        }
+        
+        .toggle-switch::after {
+            content: '';
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            width: 20px;
+            height: 20px;
+            background: white;
+            border-radius: 50%;
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+        
+        .toggle-switch.active::after {
+            transform: translateX(20px);
+        }
+        
+        .category-description {
+            font-size: 14px;
+            font-weight: 200;
+            color: #6b7280;
+            margin: 0;
+            line-height: 1.5;
+        }
+        
+        .modal-buttons {
+            display: flex;
+            gap: 12px;
+            margin-top: 24px;
+            padding-top: 20px;
+            border-top: 1px solid rgba(229, 231, 235, 0.6);
+        }
+        
+        .modal-btn {
+            flex: 1;
+            padding: 12px 24px;
+            border: 1px solid rgba(229, 231, 235, 0.6);
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 200;
+            font-family: 'IBM Plex Sans', sans-serif;
+            cursor: pointer;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            background: transparent;
+            color: #374151;
+            letter-spacing: -0.01em;
+        }
+        
+        .modal-btn-primary {
+            background: #1a1a1a;
+            border-color: #1a1a1a;
+            color: white;
+        }
+        
+        .modal-btn:hover {
+            background: rgba(249, 250, 251, 0.8);
+            transform: translateY(-1px);
+        }
+        
+        .modal-btn-primary:hover {
+            background: #2d2d2d;
+            border-color: #2d2d2d;
+        }
+        
+        /* Mobile responsive for consent notification */
+        @media (max-width: 768px) {
+            .consent-notification {
+                left: 10px;
+                right: 10px;
+                bottom: 10px;
+                max-width: none;
+                padding: 20px;
+            }
+            
+            .notification-buttons {
+                flex-direction: column;
+            }
+            
+            .preferences-content {
+                margin: 20px;
+                padding: 24px;
+            }
+            
+            .modal-buttons {
+                flex-direction: column;
+            }
+        }
+
         /* Secret Menu Styles */
         .secret-menu-container {
             position: fixed;
@@ -406,6 +726,73 @@
     </div>
     <div class="footer">ask@promontoryai.com</div>
 
+    <!-- Cookie Consent Notification. Switched off for now: see SHOW_COOKIE_BANNER in the script below. -->
+    <div id="consentNotification" class="consent-notification">
+        <button class="close-btn" onclick="hideNotification()">×</button>
+        
+        <div class="notification-content">
+            <h3 class="notification-title">We use cookies</h3>
+            <p class="notification-text">
+                We use cookies to improve your experience and for analytics. 
+                <a href="https://promontoryai.com/privacy">Learn more</a> in our privacy policy.
+            </p>
+            
+            <div class="notification-buttons">
+                <button class="notification-btn btn-decline" onclick="declineAll()">Decline</button>
+                <button class="notification-btn btn-accept" onclick="acceptAll()">Accept</button>
+            </div>
+            
+            <div class="notification-settings">
+                <a class="settings-link" onclick="showPreferences()">Cookie settings</a>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Preferences Modal -->
+    <div id="preferencesModal" class="preferences-modal">
+        <div class="preferences-content">
+            <div class="preferences-header">
+                <h2 class="preferences-title">Cookie preferences</h2>
+                <p class="preferences-subtitle">Manage your cookie settings and privacy preferences.</p>
+            </div>
+    
+            <div class="cookie-category">
+                <div class="category-header">
+                    <h3 class="category-title">Essential cookies</h3>
+                    <div class="toggle-switch active" data-category="essential">
+                        <input type="hidden" value="true" disabled>
+                    </div>
+                </div>
+                <p class="category-description">These cookies are necessary for the website to function and cannot be switched off in our systems.</p>
+            </div>
+    
+            <div class="cookie-category">
+                <div class="category-header">
+                    <h3 class="category-title">Analytics cookies</h3>
+                    <div class="toggle-switch" data-category="analytics" onclick="toggleCategory('analytics')">
+                        <input type="hidden" id="analytics-consent" value="false">
+                    </div>
+                </div>
+                <p class="category-description">These cookies allow us to count visits and traffic sources so we can measure and improve the performance of our site.</p>
+            </div>
+    
+            <div class="cookie-category">
+                <div class="category-header">
+                    <h3 class="category-title">Marketing cookies</h3>
+                    <div class="toggle-switch" data-category="marketing" onclick="toggleCategory('marketing')">
+                        <input type="hidden" id="marketing-consent" value="false">
+                    </div>
+                </div>
+                <p class="category-description">These cookies may be set through our site by our advertising partners to build a profile of your interests.</p>
+            </div>
+    
+            <div class="modal-buttons">
+                <button class="modal-btn" onclick="hidePreferences()">Cancel</button>
+                <button class="modal-btn modal-btn-primary" onclick="savePreferences()">Save preferences</button>
+            </div>
+        </div>
+    </div>
+
     <script>
         setTimeout(() => {
             document.getElementById("line1").classList.add("finished");
@@ -414,6 +801,148 @@
         setTimeout(() => {
             document.getElementById("line2").classList.add("finished");
         }, 7250);
+    
+    // Cookie Consent Management System
+    // The banner is hidden because the site sets no marketing cookies. To bring it back, set this to
+    // true, and change consentKey below so visitors who answered the old banner are asked again.
+    const SHOW_COOKIE_BANNER = false;
+
+    class ConsentManager {
+        constructor() {
+            this.consentKey = 'promontory-cookie-consent';
+            this.init();
+        }
+    
+        init() {
+            if (!SHOW_COOKIE_BANNER) return;
+            const consent = this.getConsent();
+            if (!consent) {
+                setTimeout(() => this.showNotification(), 2500);
+            } else {
+                this.loadApprovedScripts();
+            }
+        }
+    
+        getConsent() {
+            const stored = localStorage.getItem(this.consentKey);
+            return stored ? JSON.parse(stored) : null;
+        }
+    
+        setConsent(consent) {
+            const consentData = {
+                ...consent,
+                timestamp: new Date().toISOString(),
+                version: '1.0'
+            };
+            localStorage.setItem(this.consentKey, JSON.stringify(consentData));
+            this.loadApprovedScripts();
+            this.hideNotification();
+        }
+    
+        showNotification() {
+            const notification = document.getElementById('consentNotification');
+            notification.classList.add('show');
+        }
+    
+        hideNotification() {
+            const notification = document.getElementById('consentNotification');
+            notification.classList.remove('show');
+        }
+    
+        loadApprovedScripts() {
+            const consent = this.getConsent();
+            if (!consent) return;
+    
+            // Load analytics if consent given
+            if (consent.analytics && !window.analyticsLoaded) {
+                console.log('Analytics tracking enabled');
+                window.analyticsLoaded = true;
+            }
+        }
+    }
+    
+    // Initialize consent manager
+    const consentManager = new ConsentManager();
+    
+    // Consent interaction functions
+    function acceptAll() {
+        consentManager.setConsent({
+            essential: true,
+            analytics: true,
+            marketing: true
+        });
+    }
+    
+    function declineAll() {
+        consentManager.setConsent({
+            essential: true,
+            analytics: false,
+            marketing: false
+        });
+    }
+    
+    function hideNotification() {
+        document.getElementById('consentNotification').classList.remove('show');
+    }
+    
+    function showPreferences() {
+        const consent = consentManager.getConsent();
+        if (consent) {
+            document.getElementById('analytics-consent').value = consent.analytics;
+            document.getElementById('marketing-consent').value = consent.marketing;
+            
+            const analyticsToggle = document.querySelector('[data-category="analytics"]');
+            const marketingToggle = document.querySelector('[data-category="marketing"]');
+            
+            analyticsToggle.classList.toggle('active', consent.analytics);
+            marketingToggle.classList.toggle('active', consent.marketing);
+        }
+        
+        document.getElementById('preferencesModal').classList.add('show');
+    }
+    
+    function hidePreferences() {
+        document.getElementById('preferencesModal').classList.remove('show');
+    }
+    
+    function toggleCategory(category) {
+        const toggle = document.querySelector(`[data-category="${category}"]`);
+        const input = document.getElementById(`${category}-consent`);
+        
+        const isActive = toggle.classList.contains('active');
+        toggle.classList.toggle('active');
+        input.value = isActive ? 'false' : 'true';
+    }
+    
+    function savePreferences() {
+        const analyticsConsent = document.getElementById('analytics-consent').value === 'true';
+        const marketingConsent = document.getElementById('marketing-consent').value === 'true';
+        
+        consentManager.setConsent({
+            essential: true,
+            analytics: analyticsConsent,
+            marketing: marketingConsent
+        });
+        
+        hidePreferences();
+    }
+    
+    // Close modal when clicking outside
+    document.getElementById('preferencesModal').addEventListener('click', function(e) {
+        if (e.target === this) {
+            hidePreferences();
+        }
+    });
+    
+    // Keyboard support
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') {
+            const modal = document.getElementById('preferencesModal');
+            if (modal.classList.contains('show')) {
+                hidePreferences();
+            }
+        }
+    });
     
     // --- Secret Portal Activation ---
     // This section handles the activation of a hidden feature.
