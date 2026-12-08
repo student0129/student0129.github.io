@@ -41,7 +41,7 @@
     <link rel="stylesheet" href="../reverb.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400;500&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&display=swap" rel="stylesheet">
     <style>
         /* ---------- Semantic colors ----------
            Named for what they are for, not what they look like, the way Apple's system colors
@@ -79,7 +79,6 @@
             --indigo: #4f46e5;
             --cyan: #0891b2;
             --highlight: rgba(250,204,21,.35);
-            --shadow-1: 0 1px 2px rgba(0,0,0,.05);
             --shadow-2: 0 10px 30px rgba(0,0,0,.15);
             --font: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', system-ui, 'Segoe UI', Roboto, sans-serif;
         }
@@ -113,7 +112,6 @@
                 --indigo: #9a95ff;
                 --cyan: #50d0f0;
                 --highlight: rgba(250,204,21,.28);
-                --shadow-1: 0 1px 2px rgba(0,0,0,.4);
                 --shadow-2: 0 14px 40px rgba(0,0,0,.6);
             }
             /* Accents a step lighter, so a card's title still reads on a dark card. */
@@ -138,7 +136,6 @@
         .bg-white { background-color: var(--surface) !important; }
         .bg-gray-50 { background-color: var(--surface-2) !important; }
         .bg-gray-100 { background-color: var(--fill) !important; }
-        .bg-gray-200 { background-color: var(--fill-2) !important; }
         .bg-gray-400 { background-color: var(--label-4) !important; }
         .text-gray-800, .text-gray-700 { color: var(--label) !important; }
         .text-gray-600 { color: var(--label-2) !important; }
@@ -149,8 +146,6 @@
         .text-amber-600, .text-amber-800 { color: var(--warning) !important; }
         .bg-amber-50 { background-color: var(--warning-wash) !important; }
         .border-amber-300 { border-color: var(--warning-line) !important; }
-        .bg-red-600 { background-color: var(--danger-fill) !important; }
-        .hover\:bg-red-700:hover { background-color: var(--danger-fill-hover) !important; }
         .bg-black\/50 { background-color: var(--scrim) !important; }
         .hover\:bg-gray-50:hover { background-color: var(--surface-2) !important; }
         .hover\:bg-gray-100:hover { background-color: var(--fill) !important; }
@@ -171,18 +166,12 @@
         }
 
         .text-google-green { color: var(--tint) !important; }
-        .bg-google-green { background-color: var(--tint-fill) !important; }
-        .border-google-green { border-color: var(--tint) !important; }
 
-        /* The markup uses hover:/focus: variants of the three above. Tailwind can't
+        /* The markup uses hover: variants of google-green. Tailwind can't
            generate those — google-green isn't a theme colour — so they were silently
            inert under the CDN too. Defined here so the intended states actually apply. */
         .hover\:text-google-green:hover { color: var(--tint); }
         .hover\:border-google-green:hover { border-color: var(--tint); }
-        .focus\:ring-google-green:focus {
-            --tw-ring-color: var(--tint);
-            box-shadow: 0 0 0 calc(2px + var(--tw-ring-offset-width, 0px)) var(--tint);
-        }
 
         ::-webkit-scrollbar { width: 6px; height: 6px; }
         ::-webkit-scrollbar-thumb { background: var(--fill-3); border-radius: 10px; }
@@ -289,7 +278,8 @@
         .card-ask-actions { display: flex; gap: .4rem; margin-left: auto; }
         .card-ask-actions button { min-height: 1.75rem; padding: 0 .75rem; border: 1px solid var(--separator-strong); border-radius: 9999px;
             background: var(--surface); font-size: .75rem; color: var(--label-2); cursor: pointer; }
-        .card-ask-actions button:hover { border-color: var(--tint); color: var(--tint); }
+        /* Outlined pill buttons (ask actions, card retry, chat suggestions) all turn the tint on hover. */
+        .card-ask-actions button:hover, .card-retry:hover, .chat-suggestions button:hover:not(:disabled) { border-color: var(--tint); color: var(--tint); }
         .card-ask-actions button[data-ask-act="asked"] { border-color: transparent; background: var(--tint-fill); color: #fff; }
         .card-ask-actions button[data-ask-act="asked"]:hover { background: var(--tint-fill-hover); color: #fff; }
         .card-resolved .card-ask-actions { display: none; }
@@ -298,11 +288,6 @@
         .questions-btn:hover { text-decoration: underline; }
         .questions-btn:disabled { color: var(--label-3); text-decoration: none; cursor: default; }
         .cover-chip { padding: .1rem .5rem; border: 1px solid var(--separator-strong); border-radius: 9999px; font-size: .6875rem; color: var(--label-2); white-space: nowrap; }
-
-
-        .setup-row { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin-top: .25rem; }
-        .setup-link { font-size: .75rem; color: var(--tint); }
-        .setup-link:hover { text-decoration: underline; }
 
         .card-chip {
             display: inline-block;
@@ -420,7 +405,6 @@
             color: var(--label-3);
             background: var(--surface);
         }
-        .card-retry:hover { border-color: var(--tint); color: var(--tint); }
 
         /* Who said it. Only rendered where the speaker changes, so the transcript still
            reads as prose rather than as a script. */
@@ -460,7 +444,8 @@
             border-radius: .5rem;
             background: var(--surface);
         }
-        #speaker-name:focus { outline: none; border-color: var(--tint); box-shadow: 0 0 0 1px var(--tint); }
+        /* Text fields: the speaker name, the to-do form, notes and chat. */
+        #speaker-name:focus, .todo-form input:focus, #notes-input:focus, #chat-input:focus { outline: none; border-color: var(--tint); box-shadow: 0 0 0 1px var(--tint); }
         .speaker-scope { margin-top: .6rem; display: grid; gap: .3rem; color: var(--label-2); font-size: .8125rem; }
         .speaker-scope label { display: flex; align-items: flex-start; gap: .45rem; cursor: pointer; }
         .speaker-scope input { margin-top: .2rem; accent-color: var(--tint); }
@@ -495,7 +480,6 @@
         .todo-actions button:hover { color: var(--tint); }
         .todo-form { display: grid; gap: .35rem; padding: .5rem; border: 1px solid var(--separator); border-radius: .5rem; background: var(--surface-2); }
         .todo-form input { width: 100%; padding: .3rem .5rem; border: 1px solid var(--separator-strong); border-radius: .375rem; background: var(--surface); font-size: .8125rem; }
-        .todo-form input:focus { outline: none; border-color: var(--tint); box-shadow: 0 0 0 1px var(--tint); }
         .todo-form .row { display: grid; grid-template-columns: 1fr 1fr; gap: .35rem; }
         .todo-form .buttons { display: flex; justify-content: flex-end; gap: .6rem; font-size: .75rem; }
         .todo-form .buttons .save { color: var(--tint); font-weight: 500; }
@@ -528,11 +512,6 @@
         .dialog-close:hover { color: var(--label); background: var(--fill); }
         .recap-preview { max-height: 45vh; overflow: auto; margin: 0; padding: .8rem .9rem; border: 1px solid var(--separator); border-radius: .6rem; background: var(--surface-2); font-family: inherit; font-size: .8125rem; line-height: 1.55; color: var(--label); white-space: pre-wrap; }
         .dialog-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .9rem; }
-        .dialog-btn { padding: .45rem .9rem; border: 1px solid var(--separator-strong); border-radius: 9999px; font-size: .8125rem; color: var(--label); background: var(--surface); }
-        .dialog-btn:hover { border-color: var(--tint); color: var(--tint); }
-        .dialog-btn.primary { border-color: var(--tint); background: var(--tint-fill); color: #fff; }
-        .dialog-btn.primary:hover { opacity: .9; color: #fff; }
-        .dialog-btn:disabled { opacity: .5; cursor: default; }
         .dialog-note { margin-top: .75rem; font-size: .75rem; line-height: 1.5; color: var(--label-3); }
         /* After the meeting: recap, the kind's own document, the follow-up email, your private note. */
         .recap-tabs { margin-bottom: .75rem; }
@@ -643,7 +622,6 @@
             font-size: .875rem;
             line-height: 1.45;
         }
-        #notes-input:focus { outline: none; border-color: var(--tint); box-shadow: 0 0 0 1px var(--tint); }
         .notes-help { margin-top: .35rem; font-size: .75rem; line-height: 1.45; color: var(--label-3); }
 
         #chat-log {
@@ -669,7 +647,6 @@
             color: var(--label);
             transition: color .15s ease, border-color .15s ease;
         }
-        .chat-suggestions button:hover:not(:disabled) { border-color: var(--tint); color: var(--tint); }
         .chat-suggestions button:disabled { opacity: .5; cursor: default; }
 
         .chat-turn { display: flex; flex-direction: column; gap: .5rem; }
@@ -738,7 +715,6 @@
             font-size: .9375rem;
             line-height: 1.4;
         }
-        #chat-input:focus { outline: none; border-color: var(--tint); box-shadow: 0 0 0 1px var(--tint); }
         #chat-input:disabled { background: var(--surface-2); }
         #chat-send {
             flex-shrink: 0;
@@ -771,11 +747,6 @@
             max-height: 40vh;
         }
         #end-diagnostics.hidden { display: none; }
-
-        /* End session, asked twice: the first click turns the button into the question. */
-        .end-action { border-color: color-mix(in srgb, var(--danger) 45%, transparent); color: var(--danger); }
-        .end-action:hover { background: var(--danger-wash); }
-        .end-action.armed, .end-action.armed:hover { background: var(--danger-fill); border-color: var(--danger); color: #fff; }
 
         /* A visible seam where the session was paused. */
         .resume-mark {
