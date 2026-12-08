@@ -107,6 +107,10 @@
 
     // --- Analysis lane ---
     const MAX_ANALYZE_CONCURRENCY = 2;   // bounded so streaming answers can't swamp capture
+    // A job holds a classify slot only until the classifier answers; its answer then streams
+    // under this cap instead, so a long answer no longer keeps the next utterance waiting.
+    // The cap counts every open analyze request, classifying or streaming.
+    const MAX_ANSWER_STREAMS = 3;
     const REPLAY_CONCURRENCY = 4;        // reading a recording, there is no capture to protect
     const MAX_ANALYZE_QUEUE = 6;         // beyond this the meeting has moved on
     // A flat 40s budget was killing healthy answers: a grounded one spends its first
@@ -419,8 +423,6 @@
     const stats = freshStats();
     const bumpStat = (bag, key) => { stats[bag][key] = (stats[bag][key] || 0) + 1; };
 
-    const committedTranscript = () => segments.map(s => s.text).join(' ');
-
     // The same transcript with speaker labels folded in, marked only where the speaker
     // changes. This is what goes to the models: "Dana said X but Tom established Y" is a
     // far better card than the same observation with nobody attached to either half.
@@ -617,6 +619,16 @@
     function followTranscript(wasAtBottom) {
         if (!wasAtBottom) transcriptJump.hidden = false;
         else if (!transcriptScroll.inHand()) scrollTranscript();
+    }
+    // Live words arrive many times a second, and measuring after each write re-laid out the
+    // whole transcript every time. So the edge is measured once, before the first write of a
+    // frame, and followed when that frame paints. In a hidden tab no frame comes, so nothing is
+    // measured at all; the scroll catches up when the tab is shown. The text is written at once.
+    let followFrame = 0, followAtBottom = false;
+    function followTranscriptSoon() {
+        if (followFrame) return;
+        followAtBottom = transcriptAtBottom();
+        followFrame = requestAnimationFrame(() => { followFrame = 0; followTranscript(followAtBottom); });
     }
     function pinInsightsTop() {
         if (insightsContainer.scrollTop !== 0 && !insightsScroll.inHand()) insightsScroll.write(0);
@@ -1107,19 +1119,9 @@
         span.dataset.id = segment.id;
         segment.el = span;
         span.title = segment.low ? 'Low confidence — click to correct' : 'Click to correct';
-
-        span.addEventListener('click', () => {
-            if (span.isContentEditable) return;
-            span.contentEditable = 'true';
-            span.focus();
-        });
-        span.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter') { e.preventDefault(); span.blur(); }
-            else if (e.key === 'Escape') { span.textContent = segment.text; span.blur(); }
-        });
-        span.addEventListener('blur', () => commitEdit(span, segment));
-        return span;
+        return span;   // click to edit, Enter, Escape and leaving it: the handlers on segmentsEl
     }
+    const segmentOf = (span) => segments.find((s) => s.el === span);
 
     function commitEdit(span, segment) {
         span.contentEditable = 'false';
@@ -1587,14 +1589,14 @@
     function onFinalText(text, opts) {
         pendingUtterance += text.endsWith(' ') ? text : text + ' ';
         if (opts && opts.low) pendingLow = true;
+        followTranscriptSoon();
         pendingEl.textContent = pendingUtterance;
-        followTranscript(transcriptAtBottom());
         scheduleFlush();
     }
 
     function onInterimText(text) {
+        followTranscriptSoon();
         interimEl.textContent = text;
-        followTranscript(transcriptAtBottom());
     }
 
     /** Pull whatever is still on screen as interim text into the pending utterance. */
@@ -1691,7 +1693,8 @@
 
     // ---------- analysis lane (queued, bounded, streamed over SSE) ----------
     const analyzeQueue = [];
-    let analyzeActive = 0;
+    let analyzeActive = 0;      // waiting on the classifier
+    let analyzeStreaming = 0;   // classified, answer still streaming
 
     function parseSse(chunk) {
         let event = 'message', data = '';
@@ -1707,12 +1710,32 @@
     const looksLikeQuestion = (t) => /[?？؟]/.test(t)
         || /^\s*(what|who|whom|whose|when|where|why|how|which|did|do|does|is|are|was|were|can|could|should|would|will|have|has|remind)\b/i.test(t);
     const RECORD_CHARS = 100000;
-    function meetingRecord() {
-        const text = attributedTranscript(0, { timed: true });
-        if (text.length <= RECORD_CHARS) return text;
-        const tail = text.slice(-RECORD_CHARS);
+    // The last `max` characters, cut at a line start so they never open mid-sentence with no speaker.
+    function tailAtLine(text, max) {
+        if (text.length <= max) return text;
+        const tail = text.slice(-max);
         const nl = tail.indexOf('\n');
         return nl >= 0 && nl < 2000 ? tail.slice(nl + 1) : tail;
+    }
+    function meetingRecord() {
+        return tailAtLine(attributedTranscript(0, { timed: true }), RECORD_CHARS);
+    }
+
+    // A request that carries the whole meeting can be a hundred kilobytes, which is most of a
+    // second on a slow uplink; gzipped it is about a third of that. Compressed into a Blob
+    // first, because only Chrome can send a stream as a request body. A browser without
+    // CompressionStream, or one where it fails, sends it as it is.
+    const GZIP_OVER = 16384;
+    async function jsonBody(payload) {
+        const text = JSON.stringify(payload);
+        const headers = { 'Content-Type': 'application/json' };
+        if (text.length > GZIP_OVER && typeof CompressionStream === 'function') {
+            try {
+                const body = await new Response(new Blob([text]).stream().pipeThrough(new CompressionStream('gzip'))).blob();
+                return { body, headers: { ...headers, 'Content-Encoding': 'gzip' } };
+            } catch (err) { /* send it uncompressed */ }
+        }
+        return { body: text, headers };
     }
 
     function enqueueAnalysis(utterance, context) {
@@ -1769,16 +1792,29 @@
     }
 
     function pumpAnalysis() {
-        while (analyzeActive < (replay ? REPLAY_CONCURRENCY : MAX_ANALYZE_CONCURRENCY) && analyzeQueue.length) {
+        const classifyCap = replay ? REPLAY_CONCURRENCY : MAX_ANALYZE_CONCURRENCY;
+        const openCap = replay ? REPLAY_CONCURRENCY : MAX_ANSWER_STREAMS;
+        while (analyzeActive < classifyCap && analyzeActive + analyzeStreaming < openCap && analyzeQueue.length) {
             const job = analyzeQueue.shift();
+            let classified = false;
+            const onClassified = () => {
+                if (classified) return;
+                classified = true;
+                analyzeActive--;
+                analyzeStreaming++;
+                pumpAnalysis();
+            };
             analyzeActive++;
-            runAnalysis(job).finally(() => { analyzeActive--; pumpAnalysis(); });
+            runAnalysis(job, onClassified).finally(() => {
+                if (classified) analyzeStreaming--; else analyzeActive--;
+                pumpAnalysis();
+            });
         }
         reflectActivity();
     }
 
     function reflectActivity() {
-        const pending = analyzeActive + analyzeQueue.length;
+        const pending = analyzeActive + analyzeStreaming + analyzeQueue.length;
         insightsActivity.hidden = pending === 0;
         if (pending) insightsActivity.innerHTML = `${spinnerSvg}<span>Analyzing${pending > 1 ? ` ${pending}` : ''}…</span>`;
     }
@@ -1882,7 +1918,7 @@
         renderSlotError(job, slot, why);
     }
 
-    async function runAnalysis(job) {
+    async function runAnalysis(job, onClassified) {
         const controller = new AbortController();
         const epoch = sessionEpoch;
         inflight.add(controller);
@@ -1907,30 +1943,26 @@
 
         try {
             bump();
-            const resp = await apiFetch(apiUrl, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                signal: controller.signal,
-                body: JSON.stringify({
-                    utterance: job.utterance,
-                    context: job.context,
-                    // roster included: knowing who is in the room is what lets a
-                    // conflict card name both sides instead of describing one.
-                    session: briefForServer(),
-                    state: job.state,
-                    answered: job.answered,
-                    dismissed: dismissedTitles.slice(-DISMISSED_MEMORY),
-                    types: job.types,
-                    cooling: job.cooling,
-                    bias: { ...typeBias },
-                    multi: true,
-                    canHold: !job.forced,
-                    ...(job.forced ? { card: job.forced, after: job.after || '' } : {}),
-                    // The whole meeting, for the cards that must check it: a question that may
-                    // already have been answered, and every held card (ask, gap…) before it speaks.
-                    ...(job.forced || looksLikeQuestion(job.utterance) ? { transcript: meetingRecord() } : {}),
-                })
+            const { body, headers } = await jsonBody({
+                utterance: job.utterance,
+                context: job.context,
+                // roster included: knowing who is in the room is what lets a
+                // conflict card name both sides instead of describing one.
+                session: briefForServer(),
+                state: job.state,
+                answered: job.answered,
+                dismissed: dismissedTitles.slice(-DISMISSED_MEMORY),
+                types: job.types,
+                cooling: job.cooling,
+                bias: { ...typeBias },
+                multi: true,
+                canHold: !job.forced,
+                ...(job.forced ? { card: job.forced, after: job.after || '' } : {}),
+                // The whole meeting, for the cards that must check it: a question that may
+                // already have been answered, and every held card (ask, gap…) before it speaks.
+                ...(job.forced || looksLikeQuestion(job.utterance) ? { transcript: meetingRecord() } : {}),
             });
+            const resp = await apiFetch(apiUrl, { method: 'POST', headers, signal: controller.signal, body });
             if (resp.status === 429) {
                 const d = await resp.json().catch(() => ({}));
                 throw Object.assign(new Error(d.error || 'Busy — too many requests'), { retryable: d.limit !== 'daily' });
@@ -1964,6 +1996,7 @@
                             for (const slot of slots) retireSlot(slot);
                             return;
                         }
+                        if (onClassified) onClassified();
                         showSlot(job, slotAt(data), data);
                     } else if (event === 'drop') {
                         // The answer model looked at the full picture — including, for a held
@@ -2093,6 +2126,25 @@
         runSpeakers(pending);
     }
 
+    // One slow-lane request: aborted by End session or after `ms`, and its reply read as JSON
+    // ({} when it isn't). A FormData body goes as it is; anything else is sent as JSON. Each
+    // caller does its own epoch check and reads its own status codes.
+    async function postLane(url, body, ms) {
+        const controller = new AbortController();
+        inflight.add(controller);
+        const timeout = setTimeout(() => controller.abort(), ms);
+        try {
+            const resp = await apiFetch(url, body instanceof FormData
+                ? { method: 'POST', body, signal: controller.signal }
+                : { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: controller.signal, body: JSON.stringify(body) });
+            const data = await resp.json().catch(() => ({}));
+            return { resp, data };
+        } finally {
+            clearTimeout(timeout);
+            inflight.delete(controller);
+        }
+    }
+
     async function runSpeakers(pending) {
         speakersRunning = true;
         lastSpeakerRun = Date.now();
@@ -2107,18 +2159,9 @@
             .slice(-12)
             .map((seg) => ({ speaker: seg.speaker, text: seg.text }));
 
-        const controller = new AbortController();
         const epoch = sessionEpoch;
-        inflight.add(controller);
-        const timeout = setTimeout(() => controller.abort(), SPEAKER_TIMEOUT_MS);
         try {
-            const resp = await apiFetch(speakersUrl, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                signal: controller.signal,
-                body: JSON.stringify({ turns, attributed, session: briefForServer({ materials: false }) }),
-            });
-            const data = await resp.json().catch(() => ({}));
+            const { resp, data } = await postLane(speakersUrl, { turns, attributed, session: briefForServer({ materials: false }) }, SPEAKER_TIMEOUT_MS);
             if (epoch !== sessionEpoch) return;
             if (!resp.ok) throw new Error(data.error || `server ${resp.status}`);
 
@@ -2149,8 +2192,6 @@
             stats.speakerFails++;
             console.error('ReVerb speakers error:', err);
         } finally {
-            clearTimeout(timeout);
-            inflight.delete(controller);
             speakersRunning = false;
         }
     }
@@ -2176,35 +2217,20 @@
         charsSinceSweep = 0;
         stats.sweeps++;
 
-        // Cut at a line start, so the stretch never opens mid-sentence with no speaker.
-        let transcript = attributedTranscript(0, { timed: true });
-        if (transcript.length > SWEEP_CONTEXT_CHARS) {
-            const tail = transcript.slice(-SWEEP_CONTEXT_CHARS);
-            const nl = tail.indexOf('\n');
-            transcript = nl >= 0 && nl < 2000 ? tail.slice(nl + 1) : tail;
-        }
+        const transcript = tailAtLine(attributedTranscript(0, { timed: true }), SWEEP_CONTEXT_CHARS);
 
-        const controller = new AbortController();
         const epoch = sessionEpoch;
-        inflight.add(controller);
-        const timeout = setTimeout(() => controller.abort(), SWEEP_TIMEOUT_MS);
         try {
-            const resp = await apiFetch(sweepUrl, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                signal: controller.signal,
-                body: JSON.stringify({
-                    transcript,
-                    session: briefForServer(),
-                    state: meetingState,
-                    answered: onScreen(),
-                    dismissed: dismissedTitles.slice(-DISMISSED_MEMORY),
-                    types,
-                    cooling: coolingTypes(),
-                    bias: { ...typeBias },
-                }),
-            });
-            const data = await resp.json().catch(() => ({}));
+            const { resp, data } = await postLane(sweepUrl, {
+                transcript,
+                session: briefForServer(),
+                state: meetingState,
+                answered: onScreen(),
+                dismissed: dismissedTitles.slice(-DISMISSED_MEMORY),
+                types,
+                cooling: coolingTypes(),
+                bias: { ...typeBias },
+            }, SWEEP_TIMEOUT_MS);
             if (epoch !== sessionEpoch) return;
             // A server from before the sweep existed. Stop asking rather than fail every time.
             if (resp.status === 404) { sweepUnsupported = true; return; }
@@ -2218,8 +2244,6 @@
             charsSinceSweep += spent;   // the next pass reads this stretch too
             console.error('ReVerb sweep error:', err);
         } finally {
-            clearTimeout(timeout);
-            inflight.delete(controller);
             sweepRunning = false;
         }
     }
@@ -2296,36 +2320,21 @@
         stats.questionRuns++;
         reflectQuestionsButton();
 
-        // Cut at a line start, so the stretch never opens mid-sentence with no speaker.
-        let transcript = segments.length ? attributedTranscript(0, { timed: true }) : '';
-        if (transcript.length > QUESTIONS_CONTEXT_CHARS) {
-            const tail = transcript.slice(-QUESTIONS_CONTEXT_CHARS);
-            const nl = tail.indexOf('\n');
-            transcript = nl >= 0 && nl < 2000 ? tail.slice(nl + 1) : tail;
-        }
+        const transcript = tailAtLine(segments.length ? attributedTranscript(0, { timed: true }) : '', QUESTIONS_CONTEXT_CHARS);
         const opening = transcript.length < 200;
 
-        const controller = new AbortController();
         const epoch = sessionEpoch;
-        inflight.add(controller);
-        const timeout = setTimeout(() => controller.abort(), QUESTIONS_TIMEOUT_MS);
         try {
-            const resp = await apiFetch(questionsUrl, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                signal: controller.signal,
-                body: JSON.stringify({
-                    transcript,
-                    session: briefForServer(),
-                    state: meetingState,
-                    answered: answeredTitles.slice(-ANSWERED_MEMORY),
-                    shown: askNext.open.map((q) => q.text),
-                    asked: askNext.asked.slice(-30),
-                    skipped: askNext.skipped.slice(-20),
-                    earlier: askNext.earlier.slice(-20),
-                }),
-            });
-            const data = await resp.json().catch(() => ({}));
+            const { resp, data } = await postLane(questionsUrl, {
+                transcript,
+                session: briefForServer(),
+                state: meetingState,
+                answered: answeredTitles.slice(-ANSWERED_MEMORY),
+                shown: askNext.open.map((q) => q.text),
+                asked: askNext.asked.slice(-30),
+                skipped: askNext.skipped.slice(-20),
+                earlier: askNext.earlier.slice(-20),
+            }, QUESTIONS_TIMEOUT_MS);
             if (epoch !== sessionEpoch) return;
             // A server from before suggested questions existed. Stop asking rather than fail every time.
             if (resp.status === 404) { questionsUnsupported = true; return; }
@@ -2338,8 +2347,6 @@
             if (manual) toast('Couldn’t get questions just now');
             console.error('ReVerb questions error:', err);
         } finally {
-            clearTimeout(timeout);
-            inflight.delete(controller);
             questionsRunning = false;
             reflectQuestionsButton();
         }
@@ -2654,7 +2661,7 @@
                 // A card can still ask to be held after the last line was read: the end of the
                 // recording is as much "what was said next" as it will ever hear.
                 const deadline = Date.now() + 60000;
-                const busy = () => analyzeActive || analyzeQueue.length || sweepRunning || questionsRunning || replay.held.length;
+                const busy = () => analyzeActive || analyzeStreaming || analyzeQueue.length || sweepRunning || questionsRunning || replay.held.length;
                 while (busy() && Date.now() < deadline && !gone() && !controller.signal.aborted) {
                     if (!replay.skip && !replay.spent) fireHeld(true); else replay.held.length = 0;
                     await pause(100);
@@ -2798,16 +2805,12 @@
         if (pcm.length < IMPROVE_RATE * 1.5) { for (const seg of batch) seg.voice = 'unsure'; return; }
         voiceRunning = true;
         stats.voiceChecks++;
-        const controller = new AbortController();
         const epoch = sessionEpoch;
-        inflight.add(controller);
-        const timeout = setTimeout(() => controller.abort(), 70000);
         try {
             const form = new FormData();
             form.append('audio', wavBlob(pcm), 'stretch.wav');
             form.append('sample', voice.sample);
-            const resp = await apiFetch(voiceUrl, { method: 'POST', body: form, signal: controller.signal });
-            const data = await resp.json().catch(() => ({}));
+            const { resp, data } = await postLane(voiceUrl, form, 70000);
             if (epoch !== sessionEpoch) return;
             if (resp.status === 404) { voiceUnsupported = true; return; }
             // Busy: this stretch waits for the next tick rather than being sent again at once.
@@ -2822,8 +2825,6 @@
             if (++voiceFailures === 3) setNotice('Recognising your voice isn’t working right now — your lines won’t be marked “You”.');
             console.error('ReVerb voice error:', err);
         } finally {
-            clearTimeout(timeout);
-            inflight.delete(controller);
             voiceRunning = false;
         }
     }
@@ -3039,22 +3040,14 @@
 
         if (!transcript.trim()) { stateRunning = false; return; }
 
-        const controller = new AbortController();
         const epoch = sessionEpoch;
-        inflight.add(controller);
-        const timeout = setTimeout(() => controller.abort(), full ? STATE_REBUILD_TIMEOUT_MS : STATE_TIMEOUT_MS);
         try {
             // A rebuild still gets the previous state: it keeps topic names steady, and it
             // is the only record of anything before a truncated transcript.
-            const resp = await apiFetch(stateUrl, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                signal: controller.signal,
-                body: JSON.stringify(full
-                    ? { transcript, session: briefForServer(), full: true, ...(meetingState ? { previous: meetingState } : {}) }
-                    : { transcript, session: briefForServer(), previous: meetingState })
-            });
-            const data = await resp.json().catch(() => ({}));
+            const { resp, data } = await postLane(stateUrl, full
+                ? { transcript, session: briefForServer(), full: true, ...(meetingState ? { previous: meetingState } : {}) }
+                : { transcript, session: briefForServer(), previous: meetingState },
+            full ? STATE_REBUILD_TIMEOUT_MS : STATE_TIMEOUT_MS);
             if (epoch !== sessionEpoch) return;
             if (!resp.ok) {
                 // A retired model fails silently otherwise — this is what hid an outage before.
@@ -3080,8 +3073,6 @@
             // lastStateSegment is deliberately left where it was: the speech this pass
             // covered folds into the next one instead of falling through the gap.
         } finally {
-            clearTimeout(timeout);
-            inflight.delete(controller);
             stateRunning = false;
             if (closingPassQueued && epoch === sessionEpoch) {
                 closingPassQueued = false;
@@ -3336,20 +3327,22 @@
         return chatLog.scrollHeight - chatLog.scrollTop - chatLog.clientHeight < 60;
     }
 
-    function renderTurn(turn) {
+    // One chat turn, live or in a past meeting: each passes where it goes, how its minutes are
+    // linked, and what a stopped answer says.
+    function renderChatTurn(turn, log, cite, stoppedText) {
         if (!turn.el) {
             turn.el = el('div', 'chat-turn');
             turn.el.append(el('div', 'chat-q', turn.question));
             const a = el('div', 'chat-a');
             a.append(el('div', 'reverb-answer'), el('div', 'chat-a-foot'));
             turn.el.append(a);
-            chatLog.append(turn.el);
+            log.append(turn.el);
         }
         const body = turn.el.querySelector('.reverb-answer');
         const foot = turn.el.querySelector('.chat-a-foot');
         foot.replaceChildren();
 
-        if (turn.answer.trim()) body.innerHTML = citeMinutes(renderMarkdown(turn.answer));
+        if (turn.answer.trim()) body.innerHTML = cite(renderMarkdown(turn.answer));
         else if (turn.status === 'streaming') body.innerHTML = `<span class="chat-thinking">${spinnerSvg}<span>Reading the meeting…</span></span>`;
         else body.replaceChildren();
 
@@ -3360,13 +3353,14 @@
             foot.append(b);
         };
         if (turn.status === 'failed' || turn.status === 'stopped') {
-            foot.append(el('span', 'chat-a-error', turn.status === 'stopped'
-                ? (turn.answer.trim() ? 'Stopped before the end.' : 'Stopped.')
-                : turn.error || 'Something went wrong.'));
+            foot.append(el('span', 'chat-a-error', turn.status === 'stopped' ? stoppedText(turn) : turn.error || 'Something went wrong.'));
             button('Try again', 'retry');
         }
         if (turn.status !== 'streaming' && turn.answer.trim()) button('Copy', 'copy');
         foot.hidden = !foot.childElementCount;
+    }
+    function renderTurn(turn) {
+        renderChatTurn(turn, chatLog, citeMinutes, (t) => (t.answer.trim() ? 'Stopped before the end.' : 'Stopped.'));
     }
 
     let chatFrame = 0;
@@ -3447,6 +3441,21 @@
         return true;
     }
 
+    // The two clocks of a streamed chat answer, as on cards: `stall` is reset by every chunk,
+    // `cap` is the backstop. The flags say afterwards which of them, or the user, aborted it.
+    function makeStreamTimers(controller, stallMs, maxMs) {
+        let stallTimer = null;
+        const t = { stalled: false, expired: false, stopped: false };
+        t.bump = () => {
+            clearTimeout(stallTimer);
+            stallTimer = setTimeout(() => { t.stalled = true; controller.abort(); }, stallMs);
+        };
+        const capTimer = setTimeout(() => { t.expired = true; controller.abort(); }, maxMs);
+        t.stop = () => { t.stopped = true; controller.abort(); };
+        t.clear = () => { clearTimeout(stallTimer); clearTimeout(capTimer); };
+        return t;
+    }
+
     async function askChat(question, retryOf) {
         if (chatActive || !chatReady()) return;
         const q = String(question || '').trim().slice(0, CHAT_QUESTION_MAX);
@@ -3474,16 +3483,11 @@
         inflight.add(controller);
         reflectChatReady();
 
-        let stalled = false, expired = false, stopped = false, stallTimer = null;
-        const bump = () => {
-            clearTimeout(stallTimer);
-            stallTimer = setTimeout(() => { stalled = true; controller.abort(); }, CHAT_STALL_MS);
-        };
-        const capTimer = setTimeout(() => { expired = true; controller.abort(); }, CHAT_MAX_MS);
-        chatActive.stop = () => { stopped = true; controller.abort(); };
+        const timers = makeStreamTimers(controller, CHAT_STALL_MS, CHAT_MAX_MS);
+        chatActive.stop = timers.stop;
 
         try {
-            bump();
+            timers.bump();
             const finished = await streamChat({
                 question: turn.question,
                 history: chatHistory(turn),
@@ -3492,7 +3496,7 @@
                 insights: insightsForChat(),
                 session: briefForServer({ materials: false }),
             }, controller.signal, {
-                onBytes: bump,
+                onBytes: timers.bump,
                 alive: () => epoch === sessionEpoch,
                 onDelta: (text) => { turn.answer += text; markTurnDirty(turn); },
             });
@@ -3500,18 +3504,17 @@
             turn.status = 'done';
         } catch (err) {
             if (epoch !== sessionEpoch) return;
-            if (stopped) turn.status = 'stopped';
+            if (timers.stopped) turn.status = 'stopped';
             else {
                 console.error('ReVerb chat error:', err);
                 turn.status = 'failed';
-                turn.error = stalled ? 'The answer stopped partway.'
-                    : expired ? 'That took too long.'
+                turn.error = timers.stalled ? 'The answer stopped partway.'
+                    : timers.expired ? 'That took too long.'
                     : err.name === 'TypeError' ? 'Couldn’t reach the server.'
                     : err.message || 'Something went wrong.';
             }
         } finally {
-            clearTimeout(stallTimer);
-            clearTimeout(capTimer);
+            timers.clear();
             inflight.delete(controller);
             if (epoch === sessionEpoch) {
                 if (chatFrame) { cancelAnimationFrame(chatFrame); chatFrame = 0; }
@@ -4081,33 +4084,7 @@
     }
 
     function renderPastTurn(turn) {
-        const log = $('pm-log');
-        if (!turn.el) {
-            turn.el = el('div', 'chat-turn');
-            turn.el.append(el('div', 'chat-q', turn.question));
-            const a = el('div', 'chat-a');
-            a.append(el('div', 'reverb-answer'), el('div', 'chat-a-foot'));
-            turn.el.append(a);
-            log.append(turn.el);
-        }
-        const body = turn.el.querySelector('.reverb-answer');
-        const foot = turn.el.querySelector('.chat-a-foot');
-        foot.replaceChildren();
-        if (turn.answer.trim()) body.innerHTML = pastCites(renderMarkdown(turn.answer), pastOpen);
-        else if (turn.status === 'streaming') body.innerHTML = `<span class="chat-thinking">${spinnerSvg}<span>Reading the meeting…</span></span>`;
-        else body.replaceChildren();
-        const button = (label, act) => {
-            const b = el('button', '', label);
-            b.type = 'button';
-            b.dataset.act = act;
-            foot.append(b);
-        };
-        if (turn.status === 'failed' || turn.status === 'stopped') {
-            foot.append(el('span', 'chat-a-error', turn.status === 'stopped' ? 'Stopped.' : turn.error || 'Something went wrong.'));
-            button('Try again', 'retry');
-        }
-        if (turn.status !== 'streaming' && turn.answer.trim()) button('Copy', 'copy');
-        foot.hidden = !foot.childElementCount;
+        renderChatTurn(turn, $('pm-log'), (html) => pastCites(html, pastOpen), () => 'Stopped.');
     }
 
     function reflectPastChat() {
@@ -4133,13 +4110,8 @@
         turn.el.scrollIntoView({ block: 'nearest' });
 
         const controller = new AbortController();
-        let stalled = false, stopped = false, stallTimer = null;
-        const bump = () => {
-            clearTimeout(stallTimer);
-            stallTimer = setTimeout(() => { stalled = true; controller.abort(); }, CHAT_STALL_MS);
-        };
-        const capTimer = setTimeout(() => controller.abort(), CHAT_MAX_MS);
-        pastActive = { controller, turn, stop: () => { stopped = true; controller.abort(); } };
+        const timers = makeStreamTimers(controller, CHAT_STALL_MS, CHAT_MAX_MS);
+        pastActive = { controller, turn, stop: timers.stop };
         reflectPastChat();
 
         const history = [];
@@ -4151,7 +4123,7 @@
         const date = new Date(r.date).toLocaleDateString([], { year: 'numeric', month: 'short', day: 'numeric' });
         let frame = 0;
         try {
-            bump();
+            timers.bump();
             await streamChat({
                 question: turn.question,
                 history: history.slice(-CHAT_HISTORY_TURNS * 2),
@@ -4170,7 +4142,7 @@
                     todos: (r.todos || []).map(todoLine).join('\n').slice(0, 2000),
                 }] }),
             }, controller.signal, {
-                onBytes: bump,
+                onBytes: timers.bump,
                 onDelta: (text) => {
                     turn.answer += text;
                     if (!frame && pastOpen === entry) frame = requestAnimationFrame(() => { frame = 0; renderPastTurn(turn); });
@@ -4178,17 +4150,16 @@
             });
             turn.status = 'done';
         } catch (err) {
-            if (stopped) turn.status = 'stopped';
+            if (timers.stopped) turn.status = 'stopped';
             else {
                 console.error('ReVerb past-meeting chat error:', err);
                 turn.status = 'failed';
-                turn.error = stalled ? 'The answer stopped partway.'
+                turn.error = timers.stalled ? 'The answer stopped partway.'
                     : err.name === 'TypeError' ? 'Couldn’t reach the server.'
                     : err.message || 'Something went wrong.';
             }
         } finally {
-            clearTimeout(stallTimer);
-            clearTimeout(capTimer);
+            timers.clear();
             if (frame) cancelAnimationFrame(frame);
             pastActive = null;
             if (pastOpen === entry) renderPastTurn(turn);
@@ -6030,6 +6001,8 @@ if (m.type === 'close') {
         pendingLow = false;
         pendingEl.textContent = '';
         interimEl.textContent = '';
+        cancelAnimationFrame(followFrame);
+        followFrame = 0;
         transcriptJump.hidden = true;
         markResumeSeam = false;
         startedAt = null;
@@ -6422,14 +6395,27 @@ if (m.type === 'close') {
         notesTimer = setTimeout(() => { notesTimer = 0; correctionsChanged({ wholeRecord: true }); }, 1200);
     });
 
-    // Who said it: a speaker label opens the editor.
+    // Who said it: a speaker label opens the editor. What was said: a line is corrected in place.
     segmentsEl.addEventListener('click', (e) => {
         const tag = e.target.closest('.speaker-tag');
-        if (tag) openSpeakerEditor(tag);
+        if (tag) { openSpeakerEditor(tag); return; }
+        const span = e.target.closest('.segment');
+        if (!span || span.isContentEditable) return;
+        span.contentEditable = 'true';
+        span.focus();
     });
     segmentsEl.addEventListener('keydown', (e) => {
         const tag = e.target.closest('.speaker-tag');
-        if (tag && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openSpeakerEditor(tag); }
+        if (tag && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openSpeakerEditor(tag); return; }
+        const span = e.target.closest('.segment');
+        if (!span || !span.isContentEditable) return;
+        if (e.key === 'Enter') { e.preventDefault(); span.blur(); }
+        else if (e.key === 'Escape') { const segment = segmentOf(span); if (segment) span.textContent = segment.text; span.blur(); }
+    });
+    segmentsEl.addEventListener('focusout', (e) => {
+        const span = e.target.closest && e.target.closest('.segment');
+        const segment = span && segmentOf(span);
+        if (segment) commitEdit(span, segment);
     });
     $('speaker-save').addEventListener('click', saveSpeakerEditor);
     $('speaker-cancel').addEventListener('click', closeSpeakerEditor);
