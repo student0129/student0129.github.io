@@ -7,20 +7,22 @@
          allowed so the dev path in API_BASE keeps working. No inline script runs: every
          script is a file, so injected markup can't execute anything. Inline style is still
          allowed (styling can't run code). frame-src is the bridge that carries saved meetings
-         over from the old address. -->
+         over from the old address. Paddle's are only for checkout (paid plans): its script is
+         loaded only when someone opens checkout, and its overlay is a frame from buy.paddle.com
+         (sandbox-buy.paddle.com while testing). -->
     <meta http-equiv="Content-Security-Policy" content="
         default-src 'self';
         base-uri 'self';
         object-src 'none';
         form-action 'self';
-        script-src 'self' blob: https://view.promontoryai.com;
-        frame-src https://promontoryai.com;
+        script-src 'self' blob: https://view.promontoryai.com https://cdn.paddle.com;
+        frame-src https://promontoryai.com https://buy.paddle.com https://sandbox-buy.paddle.com;
         worker-src 'self' blob:;
-        style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
+        style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.paddle.com;
         font-src 'self' https://fonts.gstatic.com;
-        img-src 'self' data:;
+        img-src 'self' data: https://cdn.paddle.com;
         media-src 'self' blob:;
-        connect-src 'self' blob: https://api-promontory.onrender.com wss://api-promontory.onrender.com http://localhost:* ws://localhost:* https://view.promontoryai.com;
+        connect-src 'self' blob: https://api-promontory.onrender.com wss://api-promontory.onrender.com http://localhost:* ws://localhost:* https://view.promontoryai.com https://checkout-service.paddle.com https://sandbox-checkout-service.paddle.com;
     ">
     <!-- viewport-fit=cover makes env(safe-area-inset-*) report the notch and home indicator,
          which the phone layout pads around. -->
@@ -37,7 +39,11 @@
     <script src="../site.js"></script>
     <script src="../migrate.js"></script>
     <script src="gate.js"></script>
-    <style>html.auth-pending body, html.migrating body { visibility: hidden; }</style>
+    <style>html.auth-pending body, html.migrating body { visibility: hidden; }        /* The end bar's close button sits in its corner, not in the wrapping row of actions. */
+        #session-end { position: relative; }
+        #session-end > #end-dismiss { position: absolute; top: .5rem; right: calc(.5rem + env(safe-area-inset-right)); }
+        #session-end .end-text { padding-right: 2.25rem; }
+</style>
     <link rel="stylesheet" href="../reverb.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -973,6 +979,83 @@
         body.listening #transcript-container #transcript-empty { display: none !important; }
         body.listening #transcript-container:has(#segments:empty):has(#pending-transcript:empty):has(#interim-transcript:empty) #transcript-waiting { display: flex; }
 
+        /* ---------- Plan & hours ----------
+           Only when the server has paid plans on (/billing/me says enabled); otherwise none of
+           this is ever shown, and the page is exactly what it was. */
+        .plan-chip {
+            display: inline-block; min-height: 1.6rem; padding: 0 .7rem; line-height: 1.6rem;
+            border: 0; border-radius: 9999px; background: var(--fill); color: var(--label-2);
+            font-size: .75rem; font-weight: 500; white-space: nowrap; cursor: pointer;
+            font-variant-numeric: tabular-nums; transition: background-color .15s ease, color .15s ease;
+        }
+        .plan-chip[hidden] { display: none; }
+        .plan-chip:hover { background: var(--fill-2); color: var(--label); }
+        .plan-chip[data-tone="low"] { background: var(--warning-wash); color: var(--warning); }
+        .plan-chip[data-tone="out"] { background: var(--danger-wash); color: var(--danger); }
+
+        /* Out of hours, or nearly: a bar above the panels, never over the transcript. */
+        .hours-bar { flex-shrink: 0; padding: .6rem 1rem; background: var(--warning-wash); border-bottom: 1px solid var(--warning-line); }
+        .hours-bar[hidden] { display: none; }
+        .hours-bar-inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem .75rem; }
+        .hours-text { flex: 1 1 18rem; min-width: 0; font-size: .875rem; line-height: 1.45; color: var(--label); }
+        .hours-text b { font-weight: 600; }
+        .hours-actions { display: flex; align-items: center; gap: .5rem; }
+
+        .plan-sheet { max-width: 30rem; }
+        .plan-sheet .sheet-bar > span:first-child { min-width: 1px; }
+        .plan-summary { padding: .9rem 1rem 1rem; }
+        .plan-name { display: flex; align-items: center; justify-content: space-between; gap: .75rem; font-size: 1.0625rem; font-weight: 600; color: var(--label); }
+        .plan-badge {
+            padding: .15rem .55rem; border-radius: 9999px; font-size: .6875rem; font-weight: 600; letter-spacing: .04em;
+            text-transform: uppercase; color: var(--tint); background: color-mix(in srgb, var(--tint) 14%, transparent);
+        }
+        .plan-badge[data-tone="warn"] { color: var(--warning); background: var(--warning-wash); }
+        .plan-left { margin-top: .55rem; font-size: 2rem; font-weight: 600; line-height: 1.1; letter-spacing: -.02em; color: var(--label); font-variant-numeric: tabular-nums; }
+        .plan-left small { margin-left: .35rem; font-size: .9375rem; font-weight: 400; letter-spacing: 0; color: var(--label-3); }
+        .plan-meter { height: 6px; margin-top: .75rem; border-radius: 9999px; background: var(--fill-2); overflow: hidden; }
+        .plan-meter span { display: block; height: 100%; width: 0; border-radius: inherit; background: var(--tint-fill); transition: width .4s ease; }
+        .plan-meter[data-tone="low"] span { background: var(--warning); }
+        .plan-meter[data-tone="out"] span { background: var(--danger-fill); }
+        .plan-row { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; padding: .7rem 1rem; font-size: .9375rem; color: var(--label); }
+        .plan-row[hidden] { display: none; }
+        .plan-row > span:last-child { color: var(--label-3); text-align: right; font-variant-numeric: tabular-nums; }
+        .plan-alert { margin: .75rem .25rem 0; padding: .6rem .8rem; border: 1px solid var(--warning-line); border-radius: 10px; font-size: .8125rem; line-height: 1.45; color: var(--label); background: var(--warning-wash); }
+        .plan-alert[hidden] { display: none; }
+        .plan-test { margin: .5rem .25rem 0; font-size: .8125rem; line-height: 1.45; color: var(--label-3); }
+        .plan-test[hidden] { display: none; }
+        .plan-test .plan-badge { margin-right: .35rem; }
+        .plan-status { margin: .75rem .25rem 0; font-size: .8125rem; line-height: 1.45; color: var(--tint); }
+        .plan-status:empty { display: none; }
+        .plan-status[data-tone="bad"] { color: var(--danger); }
+        .plan-offer { padding: .85rem 1rem 1rem; }
+        .plan-offer[hidden], .plan-section[hidden] { display: none; }
+        .plan-offer .segmented [role="tab"] { min-height: 2rem; font-size: .875rem; }
+        .plan-price { display: flex; flex-wrap: wrap; align-items: baseline; gap: .35rem; margin-top: .85rem; color: var(--label); }
+        .plan-price b { font-size: 1.75rem; font-weight: 600; letter-spacing: -.02em; }
+        .plan-price span { font-size: .9375rem; color: var(--label-3); }
+        .plan-save { margin-left: .25rem; padding: .1rem .5rem; border-radius: 9999px; font-size: .75rem; font-weight: 600; color: var(--success); background: var(--success-wash); }
+        .plan-save[hidden] { display: none; }
+        .plan-perks { margin: .5rem 0 0; padding: 0; list-style: none; font-size: .8125rem; line-height: 1.5; color: var(--label-2); }
+        .plan-perks li { position: relative; padding-left: 1.1rem; margin-top: .2rem; }
+        .plan-perks li::before { content: ''; position: absolute; left: .1rem; top: .45em; width: .55rem; height: .3rem; border-left: 2px solid var(--tint); border-bottom: 2px solid var(--tint); transform: rotate(-45deg); }
+        .plan-offer > .btn { width: 100%; margin-top: .9rem; }
+        .plan-qty { cursor: default; }
+        .stepper { display: inline-flex; flex-shrink: 0; align-items: center; padding: 2px; border-radius: 9px; background: var(--seg-fill); }
+        .stepper button { width: 2.25rem; height: 2rem; border: 0; border-radius: 7px; background: transparent; font-size: 1.25rem; line-height: 1; color: var(--label); cursor: pointer; }
+        .stepper button:hover:not(:disabled) { background: var(--surface); }
+        .stepper button:disabled { opacity: .35; cursor: default; }
+        .stepper output { min-width: 2rem; text-align: center; font-size: .9375rem; font-weight: 600; color: var(--label); font-variant-numeric: tabular-nums; }
+        .plan-link-row {
+            display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 1rem;
+            padding: .75rem 1rem; border: 0; background: transparent; text-align: left;
+            font-size: .9375rem; color: var(--tint); cursor: pointer;
+        }
+        .plan-link-row:hover { background: var(--fill); }
+        .plan-link-row:disabled { opacity: .5; cursor: default; }
+        .plan-link-row::after { content: ''; width: .45rem; height: .45rem; border-right: 2px solid var(--label-4); border-top: 2px solid var(--label-4); transform: rotate(45deg); }
+        .plan-legal a { color: var(--tint); }
+        @media (pointer: coarse) { .stepper button { width: 2.75rem; height: 2.5rem; } }
+
         /* Touch: every control gets a 44pt target, however small it is drawn. */
         @media (pointer: coarse) {
             .card-feedback button, .card-more-toggle, .cite, .todo-actions button, .chat-a-foot button, .link-btn { position: relative; }
@@ -1004,11 +1087,12 @@
             body.h-screen {
                 display: grid;
                 grid-template-columns: minmax(0, 1fr) auto;
-                grid-template-rows: auto auto auto minmax(0, 1fr) auto auto auto auto;
+                grid-template-rows: auto auto auto auto minmax(0, 1fr) auto auto auto auto;
                 grid-template-areas:
                     "brand   status"
                     "switch  switch"
                     "restore restore"
+                    "hours   hours"
                     "main    main"
                     "footer  footer"
                     "end     end"
@@ -1119,8 +1203,20 @@
             }
 
             #restore-bar, #improve-bar { grid-area: restore; }
+            #hours-bar { grid-area: hours; padding-left: calc(1rem + env(safe-area-inset-left)); padding-right: calc(1rem + env(safe-area-inset-right)); }
+            .hours-actions { width: 100%; }
+            .hours-actions .btn { flex: 1 1 0; }
+            /* The top bar only has room for what's left, not which plan it is. */
+            .plan-chip .when-wide { display: none; }
+            /* The plan rises from the bottom edge, like the brief. */
+            #plan-modal { align-items: flex-end; padding: calc(.75rem + env(safe-area-inset-top)) 0 0; }
+            #plan-modal .sheet { max-width: none; max-height: 100%; border-radius: 12px 12px 0 0; animation: sheet-up .32s cubic-bezier(.2,.8,.2,1); }
+            #plan-modal .sheet-body { padding-bottom: calc(1.5rem + env(safe-area-inset-bottom)); }
             body > footer { grid-area: footer; }
             body > footer:has(> #error:empty):has(> #notice:empty) { display: none; }
+            /* Four full labels don't fit across a phone: Meetings · Brief · End · Continue. */
+            #header-actions .wide-only { display: none; }
+            #header-actions > button { min-width: 0; white-space: nowrap; }
             #session-end {
                 grid-area: end;
                 max-height: 40dvh;
@@ -1380,6 +1476,8 @@
         <div id="header-controls" class="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 mt-4 md:mt-0">
             <!-- On a phone, status stays in the top bar and the actions move to the bottom. -->
             <div id="header-status" class="header-group">
+            <!-- Paid plans only: what's left, and the way to the plan sheet. -->
+            <button id="plan-chip" type="button" class="plan-chip" hidden aria-haspopup="dialog"></button>
             <div id="recording-badge" class="hidden items-center space-x-1.5 text-xs text-gray-500">
                 <div id="recording-dot" class="w-2 h-2 rounded-full bg-red-500 animate-pulse"></div>
                 <span id="recording-label">REC</span>
@@ -1393,9 +1491,9 @@
             </div>
 
             <div id="header-actions" class="header-group">
-            <button id="library-btn" class="hidden btn btn-gray">Past Meetings</button>
+            <button id="library-btn" class="hidden btn btn-gray"><span class="wide-only">Past </span>Meetings</button>
             <button id="brief-btn" class="hidden btn btn-gray">Brief</button>
-            <button id="end-btn" class="hidden btn btn-destructive-plain">End Session</button>
+            <button id="end-btn" class="hidden btn btn-destructive-plain">End<span class="wide-only"> Session</span></button>
             <button id="start-btn" class="btn btn-filled btn-large">Start Listening</button>
             <button id="pause-btn" class="hidden btn btn-gray btn-large">Pause</button>
             <button id="stop-btn" class="hidden btn btn-destructive btn-large">Stop</button>
@@ -1412,6 +1510,18 @@
             <div class="flex items-center space-x-2">
                 <button id="restore-yes" class="btn btn-filled btn-small">Restore</button>
                 <button id="restore-no" class="btn btn-destructive-plain btn-small">Discard</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- Paid plans only: out of hours, or about to be. The meeting on screen is never touched. -->
+    <section id="hours-bar" class="hours-bar" role="status" aria-live="polite" hidden>
+        <div class="hours-bar-inner">
+            <p id="hours-text" class="hours-text"></p>
+            <div class="hours-actions">
+                <button id="hours-upgrade" type="button" class="btn btn-filled btn-small">Upgrade</button>
+                <button id="hours-buy" type="button" class="btn btn-tinted btn-small">Buy Hours</button>
+                <button id="hours-dismiss" type="button" class="dialog-close" aria-label="Hide this message" title="Hide">&times;</button>
             </div>
         </div>
     </section>
@@ -1433,8 +1543,9 @@
     <!-- Shown after Stop: what the meeting produced, to take away. Continue Session and End
          Session are in the header, with the other session controls, and only there. -->
     <section id="session-end" class="hidden flex-shrink-0 px-4 py-3 border-b border-gray-200 bg-white">
+        <button id="end-dismiss" type="button" class="dialog-close" aria-label="Hide this bar" title="Hide">&times;</button>
         <div class="flex flex-wrap items-start justify-between gap-3">
-            <div class="min-w-0">
+            <div class="min-w-0 end-text">
                 <h3 id="end-title" class="text-sm text-google-green">Stopped listening</h3>
                 <p id="end-meta" class="text-xs text-gray-500 mt-0.5"></p>
                 <div id="end-audio" class="mt-2 text-sm"></div>
@@ -1445,7 +1556,6 @@
                 <button id="end-improve" class="btn btn-tinted btn-small hidden">Improve Transcript</button>
                 <button id="end-transcript" class="btn btn-gray btn-small">Download Transcript</button>
                 <button id="end-diagnostics-toggle" class="link-btn end-diag">Diagnostics</button>
-                <button id="end-dismiss" type="button" class="dialog-close" aria-label="Hide this bar" title="Hide">&times;</button>
             </div>
         </div>
     </section>
@@ -1719,6 +1829,91 @@
                         <button id="pm-send" type="submit" class="btn btn-filled">Ask</button>
                     </form>
                 </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Your plan: hours left, Upgrade, Buy Hours, Manage Billing. Paid plans only. -->
+    <div id="plan-modal" class="hidden sheet-backdrop" role="dialog" aria-modal="true" aria-labelledby="plan-title">
+        <div class="sheet plan-sheet">
+            <header class="sheet-bar">
+                <span></span>
+                <h2 id="plan-title" class="sheet-bar-title">Your Plan</h2>
+                <button id="plan-done" type="button" class="btn btn-plain">Done</button>
+            </header>
+            <div class="sheet-body">
+                <p id="plan-who" class="sheet-lede"></p>
+                <p id="plan-test" class="plan-test" hidden><span class="plan-badge" data-tone="warn">Test mode</span> Payments go to Paddle’s sandbox; no real card is charged.</p>
+                <p id="plan-alert" class="plan-alert" hidden></p>
+                <p id="plan-status" class="plan-status" role="status" aria-live="polite"></p>
+
+                <div class="group-head"><span>Hours Left</span></div>
+                <div class="group">
+                    <div class="plan-summary">
+                        <div class="plan-name"><span id="plan-name"></span><span id="plan-badge" class="plan-badge"></span></div>
+                        <p id="plan-left" class="plan-left"></p>
+                        <div id="plan-meter" class="plan-meter" aria-hidden="true"><span></span></div>
+                    </div>
+                    <div id="plan-row-monthly" class="plan-row"><span>This month</span><span id="plan-monthly"></span></div>
+                    <div id="plan-row-free" class="plan-row"><span>Free hours</span><span id="plan-free"></span></div>
+                    <div id="plan-row-bought" class="plan-row"><span>Bought hours</span><span id="plan-bought"></span></div>
+                </div>
+                <p id="plan-foot" class="group-foot"></p>
+
+                <section id="plan-upgrade" class="plan-section">
+                    <div class="group-head"><span>Upgrade to Pro</span></div>
+                    <div class="group">
+                        <div class="plan-offer">
+                            <div id="plan-interval" class="segmented" role="tablist" aria-label="Billing period">
+                                <button type="button" role="tab" data-interval="month" aria-selected="true">Monthly</button>
+                                <button type="button" role="tab" data-interval="year" aria-selected="false">Yearly</button>
+                            </div>
+                            <p class="plan-price"><b id="plan-price">$29</b><span id="plan-per">a month</span><span id="plan-save" class="plan-save" hidden>2 months free</span></p>
+                            <ul class="plan-perks">
+                                <li id="plan-perk-hours">10 hours of meetings every month</li>
+                                <li>Every feature, high-accuracy transcription included</li>
+                                <li>Cancel any time from Manage Billing</li>
+                            </ul>
+                            <button id="plan-upgrade-btn" type="button" class="btn btn-filled btn-large">Upgrade to Pro</button>
+                        </div>
+                    </div>
+                </section>
+
+                <section id="plan-hours" class="plan-section">
+                    <div class="group-head"><span>Extra Hours</span></div>
+                    <div class="group">
+                        <div class="option-row plan-qty">
+                            <span class="option-text">
+                                <span class="option-title">$3 an hour</span>
+                                <span id="plan-hours-note" class="option-note">Bought hours never expire.</span>
+                            </span>
+                            <span class="stepper">
+                                <button id="plan-qty-down" type="button" aria-label="One hour fewer">&minus;</button>
+                                <output id="plan-qty" aria-live="polite">1</output>
+                                <button id="plan-qty-up" type="button" aria-label="One hour more">+</button>
+                            </span>
+                        </div>
+                        <div class="plan-offer">
+                            <button id="plan-buy-btn" type="button" class="btn btn-tinted btn-large">Buy 1 Hour · $3</button>
+                        </div>
+                    </div>
+                </section>
+
+                <section id="plan-manage" class="plan-section">
+                    <div class="group-head"><span>Billing</span></div>
+                    <div class="group">
+                        <button id="plan-manage-btn" type="button" class="plan-link-row">Manage Billing</button>
+                    </div>
+                    <p class="group-foot">Change or cancel your plan, update your card and download invoices, with Paddle.</p>
+                </section>
+
+                <p class="group-foot plan-legal">
+                    Payments are handled by Paddle.com, our reseller and merchant of record, which also
+                    takes care of sales tax and refunds. Prices in US dollars.
+                    <a href="https://promontoryai.com/terms/" target="_blank" rel="noopener">Terms</a> ·
+                    <a href="https://promontoryai.com/refunds/" target="_blank" rel="noopener">Refund Policy</a> ·
+                    <a href="https://promontoryai.com/privacy/" target="_blank" rel="noopener">Privacy</a>
+                </p>
             </div>
         </div>
     </div>

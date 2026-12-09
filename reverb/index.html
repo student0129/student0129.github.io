@@ -45,6 +45,7 @@
             --green-fill: #00685B;
             --green-fill-hover: #004d43;
             --green-wash: rgba(0,104,91,.07);
+            --plan-pro-shadow: 0 18px 40px -24px rgba(0,104,91,.45);
             --ink: #1f2937;
             --ink-2: #374151;
             --muted: #6b7280;
@@ -64,6 +65,7 @@
             :root {
                 --green: #4cc3b2; --green-wash: rgba(76,195,178,.12);
                 --green-fill: #00796b; --green-fill-hover: #008a7b;
+                --plan-pro-shadow: 0 18px 40px -20px rgba(0,0,0,.8);
                 --ink: #f5f5f7; --ink-2: #d1d1d6; --muted: #a1a1a6; --faint: #8e8e93;
                 --line: #38383a; --paper: #1c1c1e; --page: #000000;
             }
@@ -289,13 +291,43 @@
         .trust__item p { margin-top: .35rem; font-size: .9375rem; color: var(--muted); }
         .trust__item .clear-line { margin-top: .75rem; font-size: .875rem; }
 
+        /* ---------- Pricing ---------- */
+        .plans { display: grid; gap: 16px; }
+        @media (min-width: 860px) { .plans { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: stretch; } }
+        .plan {
+            display: flex; flex-direction: column;
+            padding: 1.5rem 1.4rem 1.6rem;
+            border: 1px solid var(--line); border-radius: var(--radius); background: var(--paper);
+        }
+        .plan--pro { border-color: var(--green); box-shadow: 0 0 0 1px var(--green), var(--plan-pro-shadow); }
+        .plan__head { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
+        .plan h3 { font-size: 1.125rem; font-weight: 500; color: var(--ink); }
+        .plan__tag {
+            padding: .15rem .6rem; border-radius: 9999px; font-size: .6875rem; font-weight: 500;
+            letter-spacing: .07em; text-transform: uppercase; color: var(--green); background: var(--green-wash);
+        }
+        .plan__price { margin-top: 1rem; display: flex; flex-wrap: wrap; align-items: baseline; gap: .4rem; }
+        .plan__price b { font-size: 2.5rem; line-height: 1; font-weight: 400; letter-spacing: -.03em; color: var(--ink); }
+        .plan__price span { font-size: .9375rem; color: var(--muted); }
+        .plan__alt { margin-top: .35rem; font-size: .875rem; color: var(--ink-2); }
+        .plan__alt em { font-family: var(--serif); font-size: 1.0625rem; color: var(--green); }
+        .plan ul { margin: 1.1rem 0 0; padding: 0; list-style: none; font-size: .9375rem; color: var(--ink-2); }
+        .plan li { position: relative; padding-left: 1.4rem; margin-top: .45rem; }
+        .plan li::before {
+            content: ''; position: absolute; left: .15rem; top: .5em; width: .6rem; height: .32rem;
+            border-left: 2px solid var(--green); border-bottom: 2px solid var(--green); transform: rotate(-45deg);
+        }
+        .plans__note { margin-top: 24px; max-width: 46rem; font-size: .875rem; line-height: 1.6; color: var(--muted); }
+        .plans__note a { color: var(--green); }
+        #pricing + #privacy { border-top: 1px solid var(--line); }
+
         .closing { padding: 72px 0 80px; text-align: center; }
         .closing h2 { max-width: 34rem; margin: 0 auto; }
         .closing .entry__actions { justify-content: center; margin-top: 1.75rem; }
 
         footer { padding: 28px 0 calc(28px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: var(--paper); font-size: .875rem; color: var(--muted); }
         .footer__inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem 1.5rem; }
-        footer nav { display: flex; gap: 1.25rem; }
+        footer nav { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; }
         footer a { text-decoration: none; }
         footer a:hover { color: var(--green); }
     </style>
@@ -316,6 +348,7 @@
             <nav class="topnav" aria-label="Page">
                 <a href="#what" class="hide-sm">What it does</a>
                 <a href="#how" class="hide-sm">How it works</a>
+                <a href="#pricing" class="hide-sm">Pricing</a>
                 <a class="btn btn--primary btn--small cta" href="app/" data-umami-event="ReVerb open (top bar)"><span class="when-open">Open ReVerb</span><span class="when-signin">Sign In</span></a>
             </nav>
         </div>
@@ -527,6 +560,54 @@
             </div>
         </section>
 
+        <section class="section" id="pricing" aria-labelledby="pricing-title">
+            <div class="shell">
+                <div class="section__head">
+                    <h2 id="pricing-title">Try it free, <em>then pay for the hours you use.</em></h2>
+                    <p>Every plan has every feature. Hours are the time ReVerb spends transcribing your meetings — live, in high-accuracy mode, or from a recording you give it.</p>
+                </div>
+                <div class="plans">
+                    <article class="plan" aria-labelledby="plan-free">
+                        <div class="plan__head"><h3 id="plan-free">Free</h3></div>
+                        <p class="plan__price"><b>$0</b><span>to try</span></p>
+                        <p class="plan__alt">2 hours of meetings, once. No card needed.</p>
+                        <ul>
+                            <li>Every feature, high-accuracy transcription included</li>
+                            <li>Live meetings and recordings</li>
+                            <li>Sign in with just your email</li>
+                        </ul>
+                    </article>
+                    <article class="plan plan--pro" aria-labelledby="plan-pro">
+                        <div class="plan__head"><h3 id="plan-pro">Pro</h3><span class="plan__tag">For regular meetings</span></div>
+                        <p class="plan__price"><b>$29</b><span>a month</span></p>
+                        <p class="plan__alt">or $290 a year — <em>two months free</em></p>
+                        <ul>
+                            <li>10 hours of meetings every month</li>
+                            <li>Monthly hours start again on the 1st</li>
+                            <li>Cancel any time; Pro lasts to the end of what you paid for</li>
+                        </ul>
+                    </article>
+                    <article class="plan" aria-labelledby="plan-hours">
+                        <div class="plan__head"><h3 id="plan-hours">Extra hours</h3></div>
+                        <p class="plan__price"><b>$3</b><span>an hour</span></p>
+                        <p class="plan__alt">Buy as many as you need, on any plan.</p>
+                        <ul>
+                            <li>Never expire</li>
+                            <li>Used after your monthly Pro hours</li>
+                            <li>Bought in the app, from Your Plan</li>
+                        </ul>
+                    </article>
+                </div>
+                <p class="plans__note">
+                    Prices in US dollars; sales tax or VAT is added where it applies. Payments are handled by
+                    Paddle.com, our reseller and merchant of record, which also handles billing questions and refunds.
+                    New subscriptions and unused hours can be refunded within 14 days.
+                    <a href="https://promontoryai.com/terms/">Terms of Service</a> ·
+                    <a href="https://promontoryai.com/refunds/">Refund Policy</a>
+                </p>
+            </div>
+        </section>
+
         <section class="section" id="privacy" aria-labelledby="privacy-title">
             <div class="shell">
                 <div class="section__head">
@@ -569,6 +650,9 @@
             <span>ReVerb by <a href="https://promontoryai.com/">Promontory AI</a></span>
             <nav aria-label="Footer">
                 <a href="app/">Open ReVerb</a>
+                <a href="#pricing">Pricing</a>
+                <a href="https://promontoryai.com/terms/">Terms</a>
+                <a href="https://promontoryai.com/refunds/">Refunds</a>
                 <a href="https://promontoryai.com/privacy">Privacy</a>
             </nav>
         </div>
