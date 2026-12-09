@@ -1710,10 +1710,13 @@
     const looksLikeQuestion = (t) => /[?？؟]/.test(t)
         || /^\s*(what|who|whom|whose|when|where|why|how|which|did|do|does|is|are|was|were|can|could|should|would|will|have|has|remind)\b/i.test(t);
     const RECORD_CHARS = 100000;
-    // The last `max` characters, cut at a line start so they never open mid-sentence with no speaker.
+    // The last `max` characters at most, cut at a line start so they never open mid-sentence with
+    // no speaker. The start moves in jumps (8k, or a quarter of a small window), not line by line,
+    // so consecutive requests share the same opening and the model provider can cache it.
     function tailAtLine(text, max) {
         if (text.length <= max) return text;
-        const tail = text.slice(-max);
+        const step = Math.min(8000, Math.floor(max / 4));
+        const tail = text.slice(Math.ceil((text.length - max) / step) * step);
         const nl = tail.indexOf('\n');
         return nl >= 0 && nl < 2000 ? tail.slice(nl + 1) : tail;
     }
