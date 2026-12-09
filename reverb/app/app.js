@@ -42,6 +42,10 @@
     // aren't about this one request — signed out, or the day's budget spent — into a notice.
     async function apiFetch(url, opts = {}) {
         const resp = await fetch(url, { ...opts, headers: { ...(opts.headers || {}), ...authHeader() } });
+        if (resp.status === 402) {
+            // Out of hours (paid plans only): say so, with the way to more. Nothing is lost.
+            resp.clone().json().then((d) => { if (d && d.code === 'no_hours') onNoHours(); }).catch(() => {});
+        }
         if (resp.status === 401 || resp.status === 429) {
             resp.clone().json().then((d) => {
                 if (d && d.auth === 'required') {
@@ -5010,7 +5014,14 @@ if (m.type === 'close') {
                     this.partials.delete(msg.itemId);
                     onInterimText([...this.partials.values()].join(' '));
                     break;
+                case 'hours_exhausted':
+                case 'hours_restored':
+                    onHoursMessage(msg);
+                    break;
                 case 'error':
+                    // Out of hours: the bar above says so, with the way to more, and listening
+                    // stops with the meeting kept, rather than reconnecting into the same refusal.
+                    if (msg.code === 'no_hours') { onNoHours(true); break; }
                     errorEl.textContent = msg.message || 'Transcription error.';
                     break;
             }
@@ -5690,7 +5701,7 @@ if (m.type === 'close') {
     function reflectSessionButtons() {
         reflectImprove();
         const resuming = segments.length > 0 && !isListening;
-        startBtn.textContent = resuming ? 'Continue Session' : 'Start Listening';
+        startBtn.innerHTML = resuming ? 'Continue<span class="wide-only"> Session</span>' : 'Start Listening';
         briefBtn.classList.toggle('hidden', !resuming);
         endBtn.classList.toggle('hidden', !resuming);
         reflectLibrary();
@@ -5699,6 +5710,7 @@ if (m.type === 'close') {
     async function startListening() {
         if (isListening) return;
         if (improveRun) { toast('Wait for the transcript to finish improving'); return; }
+        if (outOfHoursBeforeStart()) return;
         errorEl.textContent = '';
         sessionEnd.classList.add('hidden');
         restoreBar.classList.add('hidden');
@@ -6501,7 +6513,410 @@ if (m.type === 'close') {
         refreshStateForReader();
     });
 
+    // ---------- plan & hours ----------
+    // Paid plans are the server's to turn on. /billing/config is asked first (it needs no sign-in);
+    // only when it says they're on is /billing/me asked, so with billing off the app asks nothing
+    // about an account. Until /me says they are on, none of this shows
+    // and the app is exactly what it was: no chip, no bar, no checkout script. When they are on,
+    // the chip in the top bar says what's left, the plan sheet sells Pro and extra hours through
+    // Paddle's checkout (its script fetched only when someone opens it), and running out mid-
+    // meeting says so in a bar above the panels — the transcript and everything else stay put.
+    const billingUrl = `${API_BASE}/api/reverb/billing`;
+    const PADDLE_JS = 'https://cdn.paddle.com/paddle/v2/paddle.js';
+    const PRICES = { month: { price: '$29', per: 'a month' }, year: { price: '$290', per: 'a year' } };
+    const HOUR_PRICE = 3;
+    const MAX_QTY = 50;
+    const billing = {
+        me: null, interval: 'month', qty: 1, paddleLoad: null, paddleReady: false,
+        pending: null,           // a checkout that completed, until /me shows it
+        bar: null,               // 'grace' | 'stopped' | 'out' while the hours bar is up
+        refreshTimer: 0,
+        serverOn: undefined,     // what /billing/config said: true, false, or not heard yet
+    };
+    const billingOn = () => Boolean(billing.me && billing.me.enabled);
+
+    function formatLeft(seconds) {
+        const s = Math.max(0, Number(seconds) || 0);
+        if (s > 0 && s < 60) return '<1 min';
+        if (s < 3600) return `${Math.floor(s / 60)} min`;
+        return `${String(Math.floor(s / 360) / 10).replace(/\.0$/, '')} h`;
+    }
+    const hoursWord = (n) => `${n} Hour${n === 1 ? '' : 's'}`;
+    const shortDate = (iso) => new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+
+    // Whether paid plans are on at all. A clear answer is kept for the visit; a failed ask is
+    // tried again next time.
+    async function billingConfigured() {
+        if (billing.serverOn !== undefined) return billing.serverOn;
+        try {
+            const r = await fetch(`${billingUrl}/config`, { signal: AbortSignal.timeout(8000) });
+            if (!r.ok) return false;
+            const cfg = await r.json();
+            billing.serverOn = Boolean(cfg && cfg.enabled);
+        } catch (err) { return false; }
+        return billing.serverOn;
+    }
+
+    async function refreshBilling() {
+        if (!readAuth()) return null;
+        if (!(await billingConfigured())) return null;
+        try {
+            const r = await fetch(`${billingUrl}/me`, { headers: authHeader(), signal: AbortSignal.timeout(8000) });
+            if (!r.ok) return billing.me;
+            const me = await r.json();
+            billing.me = me && me.enabled ? me : null;
+        } catch (err) { /* keep what we had: the server checks every request anyway */ }
+        reflectBilling();
+        return billing.me;
+    }
+
+    function planTone(me) {
+        const left = me.secondsLeft ? me.secondsLeft.total : 0;
+        if (left <= 0) return 'out';
+        if (left < 15 * 60) return 'low';
+        return '';
+    }
+
+    function reflectBilling() {
+        const chip = $('plan-chip');
+        const me = billing.me;
+        if (!billingOn()) {
+            chip.hidden = true;
+            return;
+        }
+        const pro = me.plan === 'pro';
+        const left = me.secondsLeft || { total: 0 };
+        const monthlyOnly = pro && !(left.purchased > 0);
+        chip.replaceChildren();
+        const wide = document.createElement('span');
+        wide.className = 'when-wide';
+        wide.textContent = `${pro ? 'Pro' : 'Free'} · `;
+        const tail = document.createElement('span');
+        tail.className = 'when-wide';
+        tail.textContent = monthlyOnly ? ' this month' : '';
+        const leftText = left.total > 0 ? `${formatLeft(left.total)} left` : 'No hours left';
+        chip.append(wide, leftText, tail);
+        if (!(left.total > 0)) tail.textContent = '';
+        chip.dataset.tone = planTone(me);
+        chip.title = 'Your plan and hours';
+        // Read out as it reads on screen, then what it does.
+        chip.setAttribute('aria-label', `${pro ? 'Pro' : 'Free'} plan: ${leftText}${tail.textContent}. Open your plan.`);
+        chip.hidden = false;
+        // More hours arrived (a purchase, a new month): the bar has done its job. A few
+        // seconds' difference is only usage not yet written, not new hours.
+        if (left.total > 300 && billing.bar && billing.bar !== 'grace') hideHoursBar();
+        if (!$('plan-modal').classList.contains('hidden')) renderPlanSheet();
+    }
+
+    function renderPlanSheet() {
+        const me = billing.me;
+        if (!me) return;
+        const pro = me.plan === 'pro';
+        const left = me.secondsLeft || {};
+        const plans = me.plans || { freeHours: 2, proHoursPerMonth: 10 };
+        $('plan-who').textContent = `Signed in as ${me.email}.`;
+        $('plan-test').hidden = !(me.checkout && me.checkout.environment === 'sandbox');
+        $('plan-name').textContent = pro ? `Pro${me.interval === 'year' ? ' · Yearly' : me.interval === 'month' ? ' · Monthly' : ''}` : 'Free';
+        const badge = $('plan-badge');
+        const statusLabel = { past_due: 'Payment Due', paused: 'Paused', trialing: 'Trial', canceled: 'Canceled' }[me.status];
+        badge.textContent = statusLabel || (pro ? 'Active' : 'Trial Hours');
+        badge.dataset.tone = me.status === 'past_due' || me.status === 'paused' ? 'warn' : '';
+
+        $('plan-left').replaceChildren(formatLeft(left.total), Object.assign(document.createElement('small'), { textContent: 'left' }));
+        const allowance = pro ? plans.proHoursPerMonth * 3600 : plans.freeHours * 3600;
+        const ofAllowance = pro ? (left.monthly || 0) : (left.free || 0);
+        const meter = $('plan-meter');
+        meter.firstElementChild.style.width = `${Math.max(0, Math.min(100, allowance ? (ofAllowance / allowance) * 100 : 0))}%`;
+        meter.dataset.tone = planTone(me);
+
+        $('plan-row-monthly').hidden = !pro;
+        $('plan-monthly').textContent = pro ? `${formatLeft(left.monthly)} of ${plans.proHoursPerMonth} h` : '';
+        $('plan-row-free').hidden = pro && !(left.free > 0);
+        $('plan-free').textContent = `${formatLeft(left.free)} of ${plans.freeHours} h`;
+        $('plan-row-bought').hidden = !(left.purchased > 0);
+        $('plan-bought').textContent = formatLeft(left.purchased);
+
+        const foot = [];
+        if (pro && me.cancelAt) foot.push(`Pro ends on ${shortDate(me.cancelAt)}; it won’t renew.`);
+        else if (pro && me.periodEnd) foot.push(`Renews on ${shortDate(me.periodEnd)}.`);
+        if (pro && me.monthlyResetsAt) foot.push(`Monthly hours start again on ${shortDate(me.monthlyResetsAt)}; unused ones don’t carry over.`);
+        if (!pro) foot.push('Your free hours are to try ReVerb, and don’t renew.');
+        if (left.purchased > 0) foot.push('Bought hours never expire, and are used after your monthly hours.');
+        $('plan-foot').textContent = foot.join(' ');
+
+        const alert = $('plan-alert');
+        alert.hidden = true;
+        if (me.status === 'past_due') {
+            alert.textContent = 'Your last payment didn’t go through. Paddle will try again; update your card in Manage Billing to keep Pro.';
+            alert.hidden = false;
+        } else if (me.status === 'paused') {
+            alert.textContent = 'Your Pro subscription is paused. Resume it in Manage Billing.';
+            alert.hidden = false;
+        } else if (!(left.total > 0)) {
+            alert.textContent = 'You’ve used all your ReVerb hours. Upgrade to Pro or buy hours to keep going — nothing on screen is lost.';
+            alert.hidden = false;
+        }
+
+        $('plan-upgrade').hidden = pro;
+        for (const b of $('plan-interval').querySelectorAll('[data-interval]')) {
+            b.setAttribute('aria-selected', String(b.dataset.interval === billing.interval));
+        }
+        $('plan-price').textContent = PRICES[billing.interval].price;
+        $('plan-per').textContent = PRICES[billing.interval].per;
+        $('plan-save').hidden = billing.interval !== 'year';
+        $('plan-perk-hours').textContent = `${plans.proHoursPerMonth} hours of meetings every month${billing.interval === 'year' ? ', all year' : ''}`;
+
+        $('plan-hours-note').textContent = pro
+            ? 'Bought hours never expire, and are used after your monthly hours.'
+            : 'Bought hours never expire. Pro is better value if you meet often.';
+        $('plan-qty').textContent = String(billing.qty);
+        $('plan-qty-down').disabled = billing.qty <= 1;
+        $('plan-qty-up').disabled = billing.qty >= MAX_QTY;
+        $('plan-buy-btn').textContent = `Buy ${hoursWord(billing.qty)} · $${billing.qty * HOUR_PRICE}`;
+
+        $('plan-manage').hidden = !me.canManage;
+    }
+
+    function planStatus(text, tone) {
+        const el = $('plan-status');
+        el.textContent = text || '';
+        el.dataset.tone = tone || '';
+    }
+
+    async function openPlan(focus) {
+        if (!billingOn()) return;
+        planStatus(billing.pending ? 'Payment received — adding it to your account…' : '');
+        renderPlanSheet();
+        $('plan-modal').classList.remove('hidden');
+        const target = focus === 'hours' ? $('plan-hours') : focus === 'upgrade' && !$('plan-upgrade').hidden ? $('plan-upgrade') : null;
+        if (target) target.scrollIntoView({ block: 'start' });
+        else $('plan-modal').querySelector('.sheet-body').scrollTop = 0;
+        const first = focus === 'hours' || (focus === 'upgrade' && $('plan-upgrade').hidden) ? $('plan-buy-btn')
+            : focus === 'upgrade' ? $('plan-upgrade-btn') : $('plan-done');
+        first.focus({ preventScroll: true });
+        refreshBilling();
+    }
+    const closePlan = () => $('plan-modal').classList.add('hidden');
+
+    // Paddle's own script, the first time it's needed — never on a visit that doesn't buy.
+    function loadPaddle() {
+        if (window.Paddle) return Promise.resolve(window.Paddle);
+        if (!billing.paddleLoad) {
+            billing.paddleLoad = new Promise((resolve, reject) => {
+                const s = document.createElement('script');
+                s.src = PADDLE_JS;
+                s.async = true;
+                s.onload = () => (window.Paddle ? resolve(window.Paddle) : reject(new Error('no Paddle')));
+                s.onerror = () => reject(new Error('Paddle script failed'));
+                document.head.append(s);
+            }).catch((err) => { billing.paddleLoad = null; throw err; });
+        }
+        return billing.paddleLoad;
+    }
+
+    async function openCheckout(kind) {
+        const me = billing.me;
+        if (!me || !me.checkout || !me.checkout.prices) return;
+        const prices = me.checkout.prices;
+        const items = kind === 'hours'
+            ? [{ priceId: prices.hour, quantity: billing.qty }]
+            : [{ priceId: billing.interval === 'year' ? prices.yearly : prices.monthly, quantity: 1 }];
+        if (!items[0].priceId) { planStatus('Checkout isn’t available right now. Try again later.', 'bad'); return; }
+        planStatus('Opening checkout…');
+        let Paddle;
+        try { Paddle = await loadPaddle(); }
+        catch (err) { planStatus('Checkout couldn’t load. Check your connection, then try again.', 'bad'); return; }
+        try {
+            if (!billing.paddleReady) {
+                if (me.checkout.environment === 'sandbox') Paddle.Environment.set('sandbox');
+                Paddle.Initialize({ token: me.checkout.clientToken, eventCallback: onPaddleEvent });
+                billing.paddleReady = true;
+            }
+            billing.checkoutKind = kind;
+            billing.before = { plan: me.plan, purchased: (me.secondsLeft && me.secondsLeft.purchased) || 0 };
+            // customData is the server's, signed for this account, and passed on untouched: the
+            // payment's webhook trusts the email in it only when the signature checks out.
+            const opts = { items, customer: { email: me.email } };
+            if (me.checkout.customData) opts.customData = me.checkout.customData;
+            Paddle.Checkout.open({
+                ...opts,
+                settings: {
+                    displayMode: 'overlay',
+                    theme: matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light',
+                    allowLogout: false,
+                },
+            });
+            planStatus('');
+        } catch (err) {
+            console.error('ReVerb checkout error:', err);
+            planStatus('Checkout couldn’t open. Try again in a moment.', 'bad');
+        }
+    }
+
+    function onPaddleEvent(ev) {
+        if (!ev || !ev.name) return;
+        if (ev.name === 'checkout.completed') awaitPurchase();
+    }
+
+    // The payment lands with Paddle first and reaches our server a moment later, so /me is
+    // asked again for a little while until it shows.
+    async function awaitPurchase() {
+        const kind = billing.checkoutKind;
+        const before = billing.before || { plan: 'free', purchased: 0 };
+        billing.pending = { kind, at: Date.now() };
+        planStatus('Payment received — adding it to your account…');
+        for (let i = 0; i < 20; i++) {
+            await new Promise((r) => setTimeout(r, i < 5 ? 1500 : 3000));
+            const me = await refreshBilling();
+            if (!me) continue;
+            const landed = kind === 'hours'
+                ? ((me.secondsLeft && me.secondsLeft.purchased) || 0) > before.purchased
+                : me.plan === 'pro' && before.plan !== 'pro';
+            if (landed) {
+                billing.pending = null;
+                planStatus(kind === 'hours' ? 'Hours added. Thank you!' : 'You’re on Pro. Thank you!');
+                toast(kind === 'hours' ? 'Hours added' : 'Welcome to Pro');
+                if (billing.bar && billing.bar !== 'grace') hideHoursBar();
+                return;
+            }
+        }
+        billing.pending = null;
+        planStatus('Your payment went through. It can take a minute or two to show here — check back shortly.');
+    }
+
+    async function manageBilling() {
+        const btn = $('plan-manage-btn');
+        btn.disabled = true;
+        planStatus('Opening billing…');
+        // Opened inside the click, so it isn't taken for a pop-up; pointed at Paddle once the
+        // link arrives.
+        const win = window.open('', '_blank');
+        try {
+            const r = await apiFetch(`${billingUrl}/portal`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+            const d = await r.json().catch(() => ({}));
+            if (!r.ok || !d.url) throw new Error(d.error || 'no link');
+            if (win) { try { win.opener = null; } catch (err) { /* ignore */ } win.location.href = d.url; }
+            else location.assign(d.url);
+            planStatus('');
+        } catch (err) {
+            if (win) win.close();
+            planStatus(err.message && err.message !== 'no link' ? err.message : 'Billing couldn’t open. Try again in a moment.', 'bad');
+        } finally {
+            btn.disabled = false;
+        }
+    }
+
+    // ----- running out -----
+    function showHoursBar(state, graceSeconds) {
+        billing.bar = state;
+        const text = $('hours-text');
+        const lead = document.createElement('b');
+        lead.textContent = 'You’ve used all your ReVerb hours.';
+        const mins = Math.max(1, Math.round((graceSeconds || 120) / 60));
+        const rest = state === 'grace'
+            ? ` ReVerb keeps listening for about ${mins} more minute${mins === 1 ? '' : 's'}: upgrade or buy hours and the meeting carries on.`
+            : state === 'stopped'
+                ? ' Listening has stopped; your transcript and notes are all here. Upgrade or buy hours, then Continue Session.'
+                : state === 'cards'
+                    ? ' New cards and answers have stopped; the transcript keeps going. Upgrade or buy hours to bring them back.'
+                    : ' Your transcript and notes are all here. Upgrade or buy hours to keep going.';
+        text.replaceChildren(lead, rest);
+        const pro = billing.me && billing.me.plan === 'pro';
+        $('hours-upgrade').hidden = pro;
+        $('hours-upgrade').classList.toggle('hidden', pro);
+        $('hours-buy').className = `btn ${pro ? 'btn-filled' : 'btn-tinted'} btn-small`;
+        $('hours-bar').hidden = false;
+        $('plan-chip').dataset.tone = 'out';
+    }
+    function hideHoursBar() {
+        billing.bar = null;
+        $('hours-bar').hidden = true;
+    }
+
+    // From the audio stream: hours ran out mid-meeting (it keeps going for a grace period), more
+    // were bought in time, or the grace ran out and the server is ending the stream.
+    function onHoursMessage(msg) {
+        if (msg.type === 'hours_exhausted') {
+            showHoursBar('grace', msg.graceSeconds);
+            refreshBilling();
+            return;
+        }
+        if (msg.type === 'hours_restored') {
+            hideHoursBar();
+            toast('Hours added — carrying on');
+            refreshBilling();
+        }
+    }
+    // `fromStream`: the audio stream was refused, so listening stops (the meeting is kept).
+    // Otherwise a request was refused (402): one of the AI lanes (cards, answers, questions) that
+    // the server charges hours for. Those stop; whatever transcript is already coming in carries
+    // on, and the bar says what has stopped.
+    function onNoHours(fromStream) {
+        const live = isListening;
+        const hadMeeting = segments.length > 0;
+        const already = billing.bar && billing.bar !== 'grace';
+        if (billing.me && billing.me.secondsLeft) billing.me.secondsLeft.total = 0;
+        if (!fromStream) {
+            if (billing.bar !== 'stopped') showHoursBar(live ? 'cards' : 'out');
+            if (!already) refreshBilling();
+            return;
+        }
+        showHoursBar(live && hadMeeting ? 'stopped' : 'out');
+        if (live) {
+            stopListening(hadMeeting ? undefined : { silent: true }).then(() => {
+                if (hadMeeting) $('end-title').textContent = 'Stopped listening: out of hours';
+            });
+        }
+        refreshBilling();
+    }
+
+    // Starting when the last word from the server was "nothing left": say so instead. This holds
+    // whichever transcription is chosen — the browser's own recogniser included — because every
+    // meeting leans on the AI lanes (cards, answers, questions), which the server gates on hours.
+    // Starting would only bring a meeting whose every card is refused.
+    function outOfHoursBeforeStart() {
+        if (!billingOn() || billing.pending) return false;
+        const left = billing.me.secondsLeft;
+        if (!left || left.total > 0) return false;
+        showHoursBar('out');
+        openPlan(billing.me.plan === 'pro' ? 'hours' : 'upgrade');
+        refreshBilling();
+        return true;
+    }
+
+    function initBilling() {
+        $('plan-chip').addEventListener('click', () => openPlan());
+        $('plan-done').addEventListener('click', closePlan);
+        $('plan-modal').addEventListener('click', (e) => { if (e.target === $('plan-modal')) closePlan(); });
+        $('plan-modal').addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); closePlan(); } });
+        $('plan-interval').addEventListener('click', (e) => {
+            const b = e.target.closest('[data-interval]');
+            if (!b) return;
+            billing.interval = b.dataset.interval;
+            renderPlanSheet();
+        });
+        $('plan-qty-down').addEventListener('click', () => { billing.qty = Math.max(1, billing.qty - 1); renderPlanSheet(); });
+        $('plan-qty-up').addEventListener('click', () => { billing.qty = Math.min(MAX_QTY, billing.qty + 1); renderPlanSheet(); });
+        $('plan-upgrade-btn').addEventListener('click', () => openCheckout('pro'));
+        $('plan-buy-btn').addEventListener('click', () => openCheckout('hours'));
+        $('plan-manage-btn').addEventListener('click', manageBilling);
+        $('hours-upgrade').addEventListener('click', () => openPlan('upgrade'));
+        $('hours-buy').addEventListener('click', () => openPlan('hours'));
+        $('hours-dismiss').addEventListener('click', hideHoursBar);
+        // Signed out, there's no account to show: nothing is asked, nothing changes. Signed in,
+        // /config is asked first, and /me only if it says paid plans are on.
+        if (!readAuth()) return;
+        refreshBilling().then((me) => {
+            if (!me) return;
+            // What's left moves while a meeting runs; keep the chip roughly current.
+            billing.refreshTimer = setInterval(() => {
+                if (isListening && document.visibilityState === 'visible') refreshBilling();
+            }, 120000);
+        });
+    }
+
     filterToggle.addEventListener('click', () => typeFilters.classList.toggle('hidden'));
+    initBilling();
 
     loadTypePrefs();
     renderTypeFilters();
