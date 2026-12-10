@@ -337,6 +337,7 @@
         }
         function writeFailure(r) {
             common(r);
+            if (r.status === 402) throw new SyncError('pro_required');
             if (r.status === 409) throw new SyncError('key_changed');
             if (r.status === 507) throw new SyncError('server_full');
             if (r.status === 413 && r.json.code !== 'item_too_large') throw new SyncError('full');
@@ -493,9 +494,13 @@
             if (a.json.proofOk === false) throw new SyncError('bad_proof');
             view.resetPendingUntil = a.json.resetPendingUntil || null;
             view.usage = a.json.usage; view.limits = a.json.limits;
+            // Without Pro (billing on): meetings still come down and deletes still go up, but nothing
+            // new or changed is uploaded until Pro is back. deleteAt: when an unused copy is deleted.
+            view.canSync = a.json.canSync !== false;
+            view.deleteAt = a.json.deleteAt || null;
             if (!deps.isListening()) await pull(st, opts);
             await pushDeletes(st);
-            await pushEdits(st, opts);
+            if (view.canSync) await pushEdits(st, opts);
             st.lastSyncAt = Date.now();
             writeState(st);
             view.lastSyncAt = st.lastSyncAt;
@@ -505,7 +510,7 @@
             ]);
             view.unreadable = Object.keys(st.unreadable).length;
             backoff = 0;
-            set('synced');
+            set(view.canSync ? 'synced' : 'pro_required');
         }
 
         async function onFailure(err) {
@@ -523,6 +528,7 @@
                 return;
             }
             if (code === 'full') { set('full'); return; }
+            if (code === 'pro_required') { view.canSync = false; set('pro_required'); return; }
             if (code === 'server_full') { set('server_full'); return retry(3600); }
             if (code === 'storage_full') { set('storage_full'); return; }
             console.error(`ReVerb sync: pass failed (${code})`);
@@ -575,6 +581,7 @@
             if (!email) throw new SyncError('signed_out');
             const keyId = C.b64url(C.rand(16));
             const p = common(await call('POST', '/account/pepper', { body: { keyId }, proof: null }));
+            if (p.status === 402) throw new SyncError('pro_required');
             if (p.status !== 200 || !p.json.pepper) throw new SyncError('server');
             const pepper = C.unb64(p.json.pepper);
             const kdf = { name: 'PBKDF2', hash: 'SHA-256', iterations: C.ITERATIONS, salt: C.b64(C.rand(16)), pepper: 1 };
@@ -604,6 +611,7 @@
                     }));
                     if (r.status === 412) throw new SyncError('exists');
                     if (r.status === 429) throw new SyncError('setup_limit');
+                    if (r.status === 402) throw new SyncError('pro_required');
                     if (r.status !== 201) throw new SyncError('server');
                     await adopt(email, keyId, keys, uploadAll, true);
                 },

@@ -6631,8 +6631,28 @@ if (m.type === 'close') {
                 : { text: `${plural(v.review ? v.review.count : 0, 'meeting was', 'meetings were')} removed on another device`, tone: 'warn', act: 'Review' };
             case 'gone': return { text: 'Sync was turned off from another device, or your synced copy was deleted. Meetings in this browser are kept.', tone: 'warn', act: 'OK' };
             case 'error': return { text: 'Couldn’t sync.', tone: 'bad', act: 'Try Again' };
+            case 'pro_required': return {
+                text: `Sync is paused — it’s part of ReVerb Pro. Your synced meetings still come down here${v.deleteAt ? `; the synced copy is kept until ${dayText(v.deleteAt)}` : ''}.`,
+                tone: 'warn', act: 'Upgrade',
+            };
             default: return { text: '' };
         }
+    }
+    // Sync is Pro only when billing is on. Whether this user has Pro comes from billing's /me; until
+    // that is known, the server's answer (402 pro_required) decides.
+    function syncNeedsPro() {
+        if (!sync || !sync.view.config || !sync.view.config.proOnly) return false;
+        try { return Boolean(billing.me && billing.me.enabled && billing.me.plan !== 'pro'); } catch { return false; }
+    }
+    function offerPro() {
+        showAlert({
+            title: 'Sync Is Part of Pro',
+            message: 'Sync Across Devices keeps your saved meetings on all your devices, end-to-end encrypted. It comes with ReVerb Pro. Meetings saved in this browser stay here either way.',
+            actions: [
+                { label: 'See Pro', style: 'default', run: () => openPlan('upgrade') },
+                { label: 'Not Now', style: 'cancel' },
+            ],
+        });
     }
     function syncIsOnHere() {
         const st = sync && sync.readState(), a = readAuth();
@@ -6661,7 +6681,9 @@ if (m.type === 'close') {
         if (!$('library-modal').classList.contains('hidden')) refreshRemovedRow();
         if (!v.offered) return;
         const sw = $('sync-switch'), sub = $('sync-sub');
-        sub.textContent = 'End-to-end encrypted with a passphrase only you know.';
+        sub.textContent = syncNeedsPro()
+            ? 'Part of ReVerb Pro. End-to-end encrypted with a passphrase only you know.'
+            : 'End-to-end encrypted with a passphrase only you know.';
         if (!v.supported || !a) {
             sw.hidden = true;
             $('sync-line').hidden = true;
@@ -6696,6 +6718,7 @@ if (m.type === 'close') {
         const v = sync.view;
         if (v.status === 'locked') openSyncOn();
         else if (v.status === 'signed_out') location.href = '../';
+        else if (v.status === 'pro_required') openPlan('upgrade');
         else if (v.status === 'gone') { await sync.acknowledgeGone(); reflectSync(); }
         else if (v.status === 'review') {
             const r = v.review || { count: 0 };
@@ -6864,6 +6887,7 @@ if (m.type === 'close') {
     }
     const freshSignIn = () => Date.now() - sessionIssuedAt() < (((sync.view.config && sync.view.config.freshMinutes) || 30) - 1) * 60000;
     const SYNC_ERRORS = {
+        pro_required: 'Sync Across Devices is part of ReVerb Pro.',
         fresh: 'To do this, confirm it’s you first.',
         wrong_passphrase: 'That passphrase doesn’t match. Try again or use your recovery key.',
         wrong_recovery: 'That recovery key doesn’t match this account’s synced copy.',
@@ -6897,6 +6921,7 @@ if (m.type === 'close') {
             return;
         }
         flow.keyId = acct ? acct.keyId : null;
+        if (acct === null && syncNeedsPro()) { closeSyncSheet(); offerPro(); return; }
         if (acct === null) {
             if (!freshSignIn()) { openSyncSheet('fresh', { mode: 'setup' }); return; }
             openSyncSheet('explain', { mode: 'setup' });
@@ -6971,7 +6996,10 @@ if (m.type === 'close') {
                 if (problem) { syncMsg(problem, true); return; }
                 next.disabled = true;
                 syncMsg('Preparing…');
-                flow.prepared = await sync.prepareSetup(value);
+                try { flow.prepared = await sync.prepareSetup(value); } catch (err) {
+                    if (err.code === 'pro_required') { clearSecrets(); closeSyncSheet(); offerPro(); return; }
+                    throw err;
+                }
                 clearSecrets();
                 openSyncSheet('recovery', { mode: 'setup' });
                 $('sync-recovery').textContent = flow.prepared.recoveryKey;
@@ -6990,6 +7018,7 @@ if (m.type === 'close') {
                 syncMsg('Turning on sync…');
                 try { await flow.prepared.commit(flow.uploadAll); } catch (err) {
                     if (err.code === 'exists') { openSyncSheet('unlock', { mode: 'unlock', msg: 'Sync was just turned on from another device. Enter the passphrase chosen there.' }); return; }
+                    if (err.code === 'pro_required') { clearSecrets(); closeSyncSheet(); offerPro(); return; }
                     throw err;
                 }
                 closeSyncSheet();
@@ -7226,6 +7255,11 @@ if (m.type === 'close') {
             billing.me = me && me.enabled ? me : null;
         } catch (err) { /* keep what we had: the server checks every request anyway */ }
         reflectBilling();
+        // Sync is Pro only: redraw its row, and pick up straight away once Pro arrives.
+        if (sync) {
+            reflectSync();
+            if (billing.me && billing.me.plan === 'pro' && sync.view.status === 'pro_required') sync.run();
+        }
         return billing.me;
     }
 

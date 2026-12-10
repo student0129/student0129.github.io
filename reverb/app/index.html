@@ -17,14 +17,14 @@
         base-uri 'self';
         object-src 'none';
         form-action 'self';
-        script-src 'self' blob: https://view.promontoryai.com/pa.js https://cdn.paddle.com/paddle/v2/;
+        script-src 'self' blob: https://cdn.paddle.com/paddle/v2/;
         frame-src https://promontoryai.com https://buy.paddle.com https://sandbox-buy.paddle.com;
         worker-src 'self' blob:;
         style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.paddle.com;
         font-src 'self' https://fonts.gstatic.com;
         img-src 'self' data: https://cdn.paddle.com;
         media-src 'self' blob:;
-        connect-src 'self' blob: https://api-promontory.onrender.com wss://api-promontory.onrender.com http://localhost:* ws://localhost:* https://view.promontoryai.com https://checkout-service.paddle.com https://sandbox-checkout-service.paddle.com;
+        connect-src 'self' blob: https://api-promontory.onrender.com wss://api-promontory.onrender.com http://localhost:* ws://localhost:* https://checkout-service.paddle.com https://sandbox-checkout-service.paddle.com;
     ">
     <!-- viewport-fit=cover makes env(safe-area-inset-*) report the notch and home indicator,
          which the phone layout pads around. -->
@@ -1335,7 +1335,6 @@
             #state-body { animation: none; }
         }
     </style>
-    <script defer src="https://view.promontoryai.com/pa.js" data-website-id="7427ddf2-4fb7-4fcd-ace3-85b9490ba607" data-domains="promontoryai.com,reverb.promontoryai.com" data-exclude-hash="true"></script>
 </head>
 <body class="text-gray-800 flex flex-col h-screen overflow-hidden">
 
@@ -1960,6 +1959,7 @@
                             <ul class="plan-perks">
                                 <li id="plan-perk-hours">10 hours of meetings every month</li>
                                 <li>Every feature, high-accuracy transcription included</li>
+                                <li>Sync Across Devices, end-to-end encrypted</li>
                                 <li>Cancel any time from Manage Billing</li>
                             </ul>
                             <button id="plan-upgrade-btn" type="button" class="btn btn-filled btn-large">Upgrade to Pro</button>
