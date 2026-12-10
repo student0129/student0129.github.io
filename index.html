@@ -193,6 +193,25 @@
             left: 50%;
             transform: translateX(-50%);
         }
+        /* Products and the policies Paddle's reviewers look for, one quiet line under the email. */
+        .footer-links {
+            display: block;
+            margin-top: 0.4em;
+            font-size: clamp(12px, 0.95vw, 15px);
+            letter-spacing: 0.04em;
+            white-space: nowrap;
+            opacity: 0.9;
+            text-shadow: 0 1px 3px rgba(0, 0, 0, 0.75);
+        }
+        .footer-links a {
+            color: inherit;
+            text-decoration: none;
+        }
+        .footer-links a:hover, .footer-links a:focus-visible {
+            opacity: 1;
+            text-decoration: underline;
+            text-underline-offset: 3px;
+        }
         .typing-container {
             display: flex;
             flex-direction: column;
@@ -240,6 +259,9 @@
             }
             .footer {
                 font-size: 3.5vw;
+            }
+            .footer-links {
+                font-size: 3.2vw;
             }
         }
 
@@ -727,7 +749,7 @@
             <span class="typing-text line2" id="line2" style="visibility: hidden;">so forward-thinking businesses flourish.   </span>
         </div>
     </div>
-    <div class="footer">ask@promontoryai.com</div>
+    <div class="footer">ask@promontoryai.com<nav class="footer-links" aria-label="Products and policies"><a href="/products/">Products</a> · <a href="/terms/">Terms</a> · <a href="/refunds/">Refunds</a> · <a href="/privacy/">Privacy</a></nav></div>
 
     <!-- Cookie Consent Notification. Switched off for now: see SHOW_COOKIE_BANNER in the script below. -->
     <div id="consentNotification" class="consent-notification">
