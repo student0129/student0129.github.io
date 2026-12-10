@@ -9,13 +9,15 @@
          allowed (styling can't run code). frame-src is the bridge that carries saved meetings
          over from the old address. Paddle's are only for checkout (paid plans): its script is
          loaded only when someone opens checkout, and its overlay is a frame from buy.paddle.com
-         (sandbox-buy.paddle.com while testing). -->
+         (sandbox-buy.paddle.com while testing). Scripts from elsewhere are pinned to the one
+         analytics file and Paddle's v2 directory, not whole hosts: with encrypted sync, a script
+         on this page could read a passphrase as it is typed. -->
     <meta http-equiv="Content-Security-Policy" content="
         default-src 'self';
         base-uri 'self';
         object-src 'none';
         form-action 'self';
-        script-src 'self' blob: https://view.promontoryai.com https://cdn.paddle.com;
+        script-src 'self' blob: https://view.promontoryai.com/pa.js https://cdn.paddle.com/paddle/v2/;
         frame-src https://promontoryai.com https://buy.paddle.com https://sandbox-buy.paddle.com;
         worker-src 'self' blob:;
         style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.paddle.com;
@@ -568,6 +570,52 @@
         .pm-form textarea { flex: 1; min-height: 2.5rem; max-height: 9rem; padding: .55rem .8rem; border: 1px solid var(--separator-strong); border-radius: 1.25rem; resize: none; font-size: .9375rem; line-height: 1.4; }
         .pm-form textarea:focus { outline: none; border-color: var(--tint); }
         .cite-static { cursor: default; }
+
+        /* ---------- Sync Across Devices ----------
+           Only when the server offers encrypted sync and this browser is signed in; otherwise
+           none of this is ever shown and Past Meetings is exactly what it was. */
+        .sync-card { margin-bottom: .75rem; border: 1px solid var(--separator); border-radius: .6rem; }
+        /* Read out before the key; not shown (the lede above already says what it is). */
+        .recovery-key-label { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+        .sync-card[hidden], .sync-line[hidden], .sync-banner[hidden], .sync-step[hidden], .rr-row[hidden], .sync-choice[hidden] { display: none; }
+        .sync-head { display: flex; align-items: center; gap: 1rem; padding: .7rem .8rem; }
+        .sync-line { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .35rem .9rem; padding: .55rem .8rem .65rem; border-top: 1px solid var(--separator); font-size: .8125rem; }
+        .sync-status { color: var(--label-3); font-variant-numeric: tabular-nums; }
+        .sync-status[data-tone="bad"] { color: var(--danger); }
+        .sync-status[data-tone="warn"] { color: var(--warning); }
+        .sync-links { display: flex; flex-wrap: wrap; gap: 1rem; }
+        .sync-banner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem .75rem; margin-bottom: .75rem; padding: .6rem .8rem; border-radius: .6rem; font-size: .8125rem; line-height: 1.45; color: var(--label); background: var(--danger-wash); }
+        .sync-banner[data-tone="info"] { background: var(--fill); }
+        .sync-banner[data-tone="info"] .btn { color: var(--tint); }
+        .sync-tag { display: inline-block; margin-left: .4rem; padding: 0 .45rem; border-radius: 9999px; font-size: .6875rem; line-height: 1.15rem; color: var(--warning); background: var(--warning-wash); }
+        .rr-row { display: flex; width: 100%; align-items: center; justify-content: space-between; margin-top: .75rem; padding: .7rem .8rem; border: 1px solid var(--separator); border-radius: .6rem; background: transparent; font-size: .9375rem; color: var(--tint); text-align: left; cursor: pointer; }
+        .rr-row:hover { background: var(--fill); }
+        .rr-row::after { content: ''; width: .45rem; height: .45rem; border-right: 2px solid var(--label-4); border-top: 2px solid var(--label-4); transform: rotate(45deg); }
+        .pm-rename { display: flex; gap: .5rem; align-items: center; margin-top: .25rem; }
+        .pm-rename[hidden] { display: none; }
+        .pm-rename input { flex: 1; min-width: 0; padding: .4rem .7rem; border: 1px solid var(--separator-strong); border-radius: .5rem; font-size: 1rem; background: var(--surface); color: var(--label); }
+        .pm-rename input:focus { outline: none; border-color: var(--tint); }
+        .sync-sheet { max-width: 30rem; }
+        .sync-radio, .sync-check { flex-shrink: 0; width: 1.1rem; height: 1.1rem; margin: .15rem 0 0; accent-color: var(--tint); }
+        .sync-sheet .option-row { align-items: flex-start; }
+        .recovery-key { padding: 1rem; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 1.0625rem; line-height: 1.7; letter-spacing: .03em; text-align: center; color: var(--label); user-select: all; -webkit-user-select: all; word-break: break-word; }
+        .recovery-actions { display: flex; justify-content: center; gap: .5rem; padding: 0 1rem 1rem; }
+        .group > .recovery-actions, .group > .recovery-key-label + .recovery-key { box-shadow: none; }
+        #sync-last { text-transform: uppercase; }
+        .sync-field-row { display: flex; align-items: center; gap: .5rem; }
+        .sync-field-row input { flex: 1; min-width: 0; }
+        .sync-field-row .link-btn { flex-shrink: 0; }
+        .sync-mono input { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .03em; }
+        .sync-links-below { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; margin: .75rem 1rem 0; }
+        .sync-link-row { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 1rem; padding: .75rem 1rem; border: 0; background: transparent; text-align: left; font-size: .9375rem; color: var(--tint); cursor: pointer; }
+        .sync-link-row:hover:not(:disabled) { background: var(--fill); }
+        .sync-link-row:disabled { opacity: .5; cursor: default; }
+        .sync-link-row.destructive { color: var(--danger); }
+        .sync-summary { padding: .8rem 1rem; font-size: .9375rem; line-height: 1.45; color: var(--label); }
+        .sync-summary small { display: block; margin-top: .15rem; font-size: .8125rem; color: var(--label-3); }
+        .sync-summary small:empty { display: none; }
+        .sync-warn { margin: .75rem .25rem 0; padding: .6rem .8rem; border: 1px solid var(--warning-line); border-radius: 10px; font-size: .8125rem; line-height: 1.45; color: var(--label); background: var(--warning-wash); }
+        .sync-sheet .btn-block { width: 100%; margin-top: .9rem; }
         .link-btn.end-diag { color: var(--label-3); }
         .chat-tools button[aria-pressed="true"] { color: var(--tint); }
 
@@ -1212,6 +1260,10 @@
             #plan-modal { align-items: flex-end; padding: calc(.75rem + env(safe-area-inset-top)) 0 0; }
             #plan-modal .sheet { max-width: none; max-height: 100%; border-radius: 12px 12px 0 0; animation: sheet-up .32s cubic-bezier(.2,.8,.2,1); }
             #plan-modal .sheet-body { padding-bottom: calc(1.5rem + env(safe-area-inset-bottom)); }
+            /* So does sync. */
+            #sync-modal { align-items: flex-end; padding: calc(.75rem + env(safe-area-inset-top)) 0 0; }
+            #sync-modal .sheet { max-width: none; max-height: 100%; border-radius: 12px 12px 0 0; animation: sheet-up .32s cubic-bezier(.2,.8,.2,1); }
+            #sync-modal .sheet-body { padding-bottom: calc(1.5rem + env(safe-area-inset-bottom)); }
             body > footer { grid-area: footer; }
             body > footer:has(> #error:empty):has(> #notice:empty) { display: none; }
             /* Four full labels don't fit across a phone: Meetings · Brief · End · Continue. */
@@ -1800,7 +1852,27 @@
                 <button type="button" class="dialog-close" data-close aria-label="Close">&times;</button>
             </div>
             <div id="library-index">
-                <p class="dialog-note" style="margin-top:0">Meetings you chose to keep, saved in this browser only. Open one to read its recap and ask about it, or follow up on it to start a new meeting with its decisions, open questions and to-dos already in the brief.</p>
+                <div id="sync-banner" class="sync-banner" role="alert" hidden>
+                    <span id="sync-banner-text"></span>
+                    <button id="sync-banner-btn" type="button" class="btn btn-small btn-destructive-plain"></button>
+                </div>
+                <div id="sync-row" class="sync-card" hidden>
+                    <div class="sync-head">
+                        <span class="option-text">
+                            <span class="option-title">Sync Across Devices</span>
+                            <span id="sync-sub" class="option-note">End-to-end encrypted with a passphrase only you know.</span>
+                        </span>
+                        <input id="sync-switch" type="checkbox" class="switch" role="switch" aria-label="Sync Across Devices">
+                    </div>
+                    <div id="sync-line" class="sync-line" hidden>
+                        <span id="sync-status" class="sync-status" role="status" aria-live="polite"></span>
+                        <span class="sync-links">
+                            <button id="sync-act" type="button" class="link-btn" hidden></button>
+                            <button id="sync-settings" type="button" class="link-btn">Sync Settings</button>
+                        </span>
+                    </div>
+                </div>
+                <p id="library-note" class="dialog-note" style="margin-top:0">Meetings you chose to keep, saved in this browser only. Open one to read its recap and ask about it, or follow up on it to start a new meeting with its decisions, open questions and to-dos already in the brief.</p>
                 <ul id="library-list" class="library-list"></ul>
                 <p id="library-empty" class="library-empty" hidden>No saved meetings yet. Save one from Recap &amp; Share after a meeting — or restore a backup file.</p>
                 <div class="library-tools">
@@ -1808,16 +1880,32 @@
                     <button id="library-restore" type="button" class="link-btn" title="Bring back meetings from a backup file">Restore From a File</button>
                     <input id="library-file" type="file" accept=".json,application/json" hidden>
                 </div>
+                <button id="rr-row" type="button" class="rr-row" hidden></button>
+            </div>
+            <div id="library-removed" hidden>
+                <button id="rr-back" type="button" class="link-btn pm-back">&lsaquo; All past meetings</button>
+                <h3 class="pm-title">Recently Removed</h3>
+                <p class="dialog-note" style="margin-top:.2rem">Meetings sync took out of this browser — deleted on another device, or no longer in your synced copy. Each stays here for 30 days. Restore puts it back here and on your other devices.</p>
+                <ul id="rr-list" class="library-list"></ul>
+                <div class="library-tools">
+                    <button id="rr-clear" type="button" class="link-btn pm-delete">Delete Now</button>
+                </div>
             </div>
             <div id="library-meeting" hidden>
                 <button id="pm-back" type="button" class="link-btn pm-back">&lsaquo; All past meetings</button>
                 <h3 id="pm-title" class="pm-title"></h3>
+                <form id="pm-rename" class="pm-rename" hidden>
+                    <input id="pm-rename-input" type="text" maxlength="300" aria-label="Meeting name" autocomplete="off">
+                    <button type="submit" class="btn btn-small btn-filled">Save</button>
+                    <button id="pm-rename-cancel" type="button" class="btn btn-small btn-plain">Cancel</button>
+                </form>
                 <p id="pm-when" class="pm-when"></p>
                 <div id="pm-tabs" class="segmented recap-tabs" role="tablist" aria-label="Saved with this meeting" hidden></div>
                 <div id="pm-recap" class="recap-preview pm-recap reverb-answer"></div>
                 <div class="pm-actions">
                     <button id="pm-link" type="button" class="link-btn">Copy Recap Link</button>
                     <button id="pm-follow" type="button" class="link-btn">Follow Up</button>
+                    <button id="pm-rename-btn" type="button" class="link-btn">Rename</button>
                     <button id="pm-delete" type="button" class="link-btn pm-delete">Delete</button>
                 </div>
                 <div class="pm-chat">
@@ -1918,6 +2006,149 @@
         </div>
     </div>
 
+    <!-- Sync Across Devices: turning it on, unlocking another device, and its settings. Opt-in,
+         and only when the server offers it. Passphrases and recovery keys typed here never leave
+         the page. -->
+    <div id="sync-modal" class="hidden sheet-backdrop" role="dialog" aria-modal="true" aria-labelledby="sync-title">
+        <form id="sync-form" class="sheet sync-sheet" autocomplete="off" novalidate>
+            <header class="sheet-bar">
+                <button id="sync-cancel" type="button" class="btn btn-plain">Cancel</button>
+                <h2 id="sync-title" class="sheet-bar-title">Turn On Sync</h2>
+                <button id="sync-next" type="submit" class="btn btn-filled">Continue</button>
+            </header>
+            <div class="sheet-body">
+                <input id="sync-username" type="text" autocomplete="username" hidden>
+                <p id="sync-msg" class="plan-status" role="status" aria-live="polite"></p>
+
+                <!-- A sign-in from the last 30 minutes: proof it's you, before any key material is handed out. -->
+                <section class="sync-step" data-step="fresh" hidden>
+                    <p class="sheet-lede">To turn on sync on this device, confirm it’s you. We’ll email a sign-in link to <b id="sync-fresh-email"></b>.</p>
+                    <p class="group-foot">Open the link on this device, then come back to Past Meetings. You only do this once on each device.</p>
+                </section>
+
+                <section class="sync-step" data-step="explain" hidden>
+                    <p class="sheet-lede">Your saved meetings will be encrypted in this browser with a passphrase only you know, then stored on our server so your other devices can download them. We can’t read them.</p>
+                    <p class="sync-warn"><b>If you lose both your passphrase and your recovery key, the synced copy can’t be recovered</b> — not by you and not by us. Meetings in this browser stay here either way.</p>
+                    <div id="sync-choice" class="sync-choice">
+                        <div class="group-head"><span>Which Meetings</span></div>
+                        <div class="group">
+                            <label class="option-row"><input class="sync-radio" type="radio" name="sync-upload" value="all" checked>
+                                <span class="option-text"><span class="option-title sync-upload-all">Upload the meetings in this browser</span></span></label>
+                            <label class="option-row"><input class="sync-radio" type="radio" name="sync-upload" value="new">
+                                <span class="option-text"><span class="option-title">Only meetings I save from now on</span>
+                                <span class="option-note sync-upload-note"></span></span></label>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="sync-step" data-step="choose" hidden>
+                    <p class="sheet-lede">Choose a passphrase. You’ll type it once on each of your other devices.</p>
+                    <div class="group" style="margin-top:.75rem">
+                        <label class="field"><span class="field-label">Passphrase</span>
+                            <span class="sync-field-row"><input id="sync-pass" type="password" autocomplete="new-password" spellcheck="false" autocapitalize="off">
+                            <button type="button" class="link-btn sync-show" data-for="sync-pass sync-pass2">Show</button></span></label>
+                        <label class="field"><span class="field-label">Confirm passphrase</span>
+                            <input id="sync-pass2" type="password" autocomplete="new-password" spellcheck="false" autocapitalize="off"></label>
+                    </div>
+                    <p class="group-foot">At least 12 characters. Four or more unrelated words work well. A password manager is a good place to keep it.</p>
+                </section>
+
+                <section class="sync-step" data-step="recovery" hidden>
+                    <p class="sheet-lede">This is your recovery key. If you forget your passphrase, it’s the only other way into your synced meetings. It’s shown once.</p>
+                    <div class="group" style="margin-top:.75rem">
+                        <p class="recovery-key-label" id="sync-recovery-label">Your recovery key</p>
+                        <p id="sync-recovery" class="recovery-key" aria-describedby="sync-recovery-label"></p>
+                        <div class="recovery-actions">
+                            <button id="sync-recovery-copy" type="button" class="btn btn-small btn-tinted">Copy</button>
+                            <button id="sync-recovery-download" type="button" class="btn btn-small btn-tinted">Download</button>
+                        </div>
+                    </div>
+                    <p class="group-foot">Keep it in a password manager or on paper — not in notes that sync to the cloud.</p>
+                    <div class="group" style="margin-top:.9rem">
+                        <label class="option-row"><input id="sync-saved" class="sync-check" type="checkbox">
+                            <span class="option-text"><span class="option-title">I’ve saved my recovery key somewhere safe</span></span></label>
+                        <label class="field sync-mono"><span class="field-label">Type its last group to confirm</span>
+                            <input id="sync-last" type="text" maxlength="4" spellcheck="false" autocapitalize="characters" placeholder="XXXX"></label>
+                    </div>
+                </section>
+
+                <section class="sync-step" data-step="unlock" hidden>
+                    <p class="sheet-lede">Sync is on for <b class="sync-email"></b>. Enter your passphrase to download your meetings on this device.</p>
+                    <div class="group" style="margin-top:.75rem">
+                        <label class="field"><span class="field-label">Passphrase</span>
+                            <span class="sync-field-row"><input id="sync-unlock-pass" type="password" autocomplete="current-password" spellcheck="false" autocapitalize="off">
+                            <button type="button" class="link-btn sync-show" data-for="sync-unlock-pass">Show</button></span></label>
+                    </div>
+                    <div class="sync-links-below">
+                        <button id="sync-use-recovery" type="button" class="link-btn">Use Recovery Key Instead</button>
+                        <button id="sync-forgot" type="button" class="link-btn">Forgot both?</button>
+                    </div>
+                </section>
+
+                <section class="sync-step" data-step="recover" hidden>
+                    <p class="sheet-lede">Enter the recovery key you saved when you turned on sync. Then you’ll choose a new passphrase.</p>
+                    <div class="group" style="margin-top:.75rem">
+                        <label class="field sync-mono"><span class="field-label">Recovery key</span>
+                            <input id="sync-recovery-input" type="text" spellcheck="false" autocapitalize="characters" placeholder="XXXX-XXXX-XXXX-…"></label>
+                    </div>
+                </section>
+
+                <section class="sync-step" data-step="newpass" hidden>
+                    <p class="sheet-lede" id="sync-newpass-lede">Choose a new passphrase.</p>
+                    <div class="group" style="margin-top:.75rem">
+                        <label class="field" id="sync-current-field"><span class="field-label">Current passphrase</span>
+                            <input id="sync-current" type="password" autocomplete="current-password" spellcheck="false" autocapitalize="off"></label>
+                        <label class="field"><span class="field-label">New passphrase</span>
+                            <span class="sync-field-row"><input id="sync-new" type="password" autocomplete="new-password" spellcheck="false" autocapitalize="off">
+                            <button type="button" class="link-btn sync-show" data-for="sync-new sync-new2">Show</button></span></label>
+                        <label class="field"><span class="field-label">Confirm new passphrase</span>
+                            <input id="sync-new2" type="password" autocomplete="new-password" spellcheck="false" autocapitalize="off"></label>
+                    </div>
+                    <p class="group-foot" id="sync-newpass-foot">At least 12 characters. Four or more unrelated words work well.</p>
+                </section>
+
+                <section class="sync-step" data-step="current" hidden>
+                    <p class="sheet-lede">Enter your passphrase to make a new recovery key. Your old recovery key will stop working.</p>
+                    <div class="group" style="margin-top:.75rem">
+                        <label class="field"><span class="field-label">Passphrase</span>
+                            <input id="sync-current2" type="password" autocomplete="current-password" spellcheck="false" autocapitalize="off"></label>
+                    </div>
+                </section>
+
+                <section class="sync-step" data-step="forgot" hidden>
+                    <p class="sheet-lede">Without your passphrase or your recovery key, nobody can open the synced copy — not you and not us. If a device where sync is still unlocked is at hand, use Start Over there instead: it keeps everything.</p>
+                    <p class="sync-warn">Otherwise you can delete the synced copy and start again. For your safety this takes 8 days, and any device where sync is still unlocked can cancel it. Meetings in every browser stay.</p>
+                    <button id="sync-reset" type="button" class="btn btn-destructive btn-block">Delete the Synced Copy and Start Over</button>
+                </section>
+
+                <section class="sync-step" data-step="settings" hidden>
+                    <div class="group">
+                        <div class="sync-summary"><span id="sync-set-status"></span><small id="sync-set-detail"></small></div>
+                        <button id="sync-now" type="button" class="sync-link-row">Sync Now</button>
+                    </div>
+                    <div class="group-head"><span>Keys</span></div>
+                    <div class="group">
+                        <button id="sync-change" type="button" class="sync-link-row">Change Passphrase</button>
+                        <button id="sync-newkey" type="button" class="sync-link-row">Make a New Recovery Key</button>
+                    </div>
+                    <p class="group-foot">If you think someone knows your passphrase or has one of your devices, use Start Over instead — changing the passphrase doesn’t lock them out.</p>
+                    <div class="group-head"><span>Your Synced Meetings</span></div>
+                    <div class="group">
+                        <button id="sync-download" type="button" class="sync-link-row">Download Everything</button>
+                        <button id="sync-forget" type="button" class="sync-link-row">Forget on This Device</button>
+                        <button id="sync-startover" type="button" class="sync-link-row destructive">Start Over</button>
+                        <button id="sync-off" type="button" class="sync-link-row destructive">Turn Off Sync and Delete From Server</button>
+                    </div>
+                    <p class="group-foot">Download Everything saves one file with the meetings in this browser and in your synced copy. Asking about a synced meeting works as before: its transcript goes through our server to Gemini and isn’t stored.</p>
+                </section>
+
+                <section class="sync-step" data-step="working" hidden>
+                    <p class="sheet-lede" id="sync-working"></p>
+                </section>
+            </div>
+        </form>
+    </div>
+
     <!-- An alert: one question about something that can't be undone -->
     <div id="alert" class="hidden sheet-backdrop" role="alertdialog" aria-modal="true" aria-labelledby="alert-title" aria-describedby="alert-message">
         <div class="alert-card">
@@ -1951,6 +2182,8 @@
         <p id="notice" class="text-xs text-amber-600"></p>
     </footer>
 
+    <script src="sync-crypto.js"></script>
+    <script src="sync.js"></script>
     <script src="app.js"></script>
 </body>
 </html>

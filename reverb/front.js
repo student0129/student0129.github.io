@@ -15,14 +15,21 @@
             return a && a.session && a.expiresAt > Date.now() ? a : null;
         } catch (err) { return null; }
     };
+    // Test mode only. Just the token is taken from what the server sent; the link itself always
+    // points back to this very page, so a server answering with a link anywhere else (a look-alike
+    // page, say) can't put it in front of the user.
+    function ownSignInLink(link) {
+        const m = /#signin=([\w.-]{1,4096})$/.exec(String(link || ''));
+        return m ? `${location.origin}${location.pathname}#signin=${m[1]}` : '';
+    }
     const message = (text, error, link) => {
         const msg = $('signin-msg');
         msg.hidden = !text;
         msg.className = 'signin__msg' + (error ? ' error' : '');
         msg.textContent = text || '';
-        if (link) {
+        if (link && ownSignInLink(link)) {
             const a = document.createElement('a');
-            a.href = link;
+            a.href = ownSignInLink(link);
             a.textContent = ' Open the link (test mode)';
             msg.append(a);
         }
