@@ -186,31 +186,67 @@
         }
         .footer {
             text-align: center;
-            font-size: 1.5vw;
+            font-size: clamp(13px, 1.5vw, 20px);
             font-weight: 200;
+            letter-spacing: 0.02em;
+            white-space: nowrap;
+            text-shadow: 0 1px 3px rgba(0, 0, 0, 0.75);
             position: fixed;
             bottom: 2vh;
             left: 50%;
             transform: translateX(-50%);
         }
-        /* Products, terms and privacy, one quiet line under the email (refunds sit with the products, at /products/). */
-        .footer-links {
-            display: block;
-            margin-top: 0.4em;
-            font-size: clamp(12px, 0.95vw, 15px);
-            letter-spacing: 0.04em;
-            white-space: nowrap;
-            opacity: 0.9;
-            text-shadow: 0 1px 3px rgba(0, 0, 0, 0.75);
-        }
-        .footer-links a {
+        /* Contact, terms and privacy on one line. On hover only the pointer changes; no underline. */
+        .footer a {
+            position: relative;
             color: inherit;
             text-decoration: none;
         }
-        .footer-links a:hover, .footer-links a:focus-visible {
+        .footer a:focus-visible {
+            outline: 1px dotted rgba(255, 255, 255, 0.7);
+            outline-offset: 3px;
+        }
+        .footer-dot {
+            opacity: 0.8;
+            margin: 0 0.15em;
+        }
+        /* Contact keeps the width of the word (its hidden copy) and its text is pinned to the right,
+           so when hover types the address out it grows to the left and Terms · Privacy stay put. */
+        .contact {
+            display: inline-block;
+        }
+        .contact-size {
+            visibility: hidden;
+        }
+        .contact-text {
+            position: absolute;
+            top: 0;
+            right: 0;
+        }
+        /* The cursor while Contact retypes. It takes no width, so nothing shifts when it shows. */
+        .caret {
+            display: inline-block;
+            position: relative;
+            width: 0;
+            height: 1.2em;
+            vertical-align: -0.25em;
+        }
+        .caret::after {
+            content: "";
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            right: 2px;
+            width: max(1.5px, 0.08em);
+            background: #fff;
+            opacity: 0;
+        }
+        .contact.typing .caret::after {
             opacity: 1;
-            text-decoration: underline;
-            text-underline-offset: 3px;
+            animation: blink-caret 0.7s step-end infinite;
+        }
+        @keyframes blink-caret {
+            50% { opacity: 0; }
         }
         .typing-container {
             display: flex;
@@ -228,6 +264,61 @@
         .typing-text.finished {
             animation: none;
             border-right: 5px solid transparent !important; /* Keeps width but hides cursor */
+            overflow: visible; /* lets the prism below roll past the edge of the line */
+        }
+        /* "intelligent solutions" links to the products, on a prism with one face per name. The prism
+           keeps the width of "intelligent solutions," (its hidden copy), so "We design" never moves, and
+           the other names are centred in it. It rolls forward: the name in front drops away below while
+           the next comes over the top. Its depth is pulled back by its radius, so the front face is
+           exactly the size of the words around it. */
+        .solutions {
+            position: relative;
+            color: inherit;
+            text-decoration: none;
+            outline: none;
+        }
+        .solutions:focus-visible {
+            outline: 1px dotted rgba(255, 255, 255, 0.7);
+            outline-offset: 0.1em;
+        }
+        .prism {
+            display: inline-block;
+            position: relative;
+            perspective: 5em;
+            clip-path: inset(-0.8em -0.2em); /* the roll shows above and below, never over "We design" */
+        }
+        .prism-size {
+            visibility: hidden;
+        }
+        .drum {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 1.3em;
+            transform-style: preserve-3d;
+            transition: transform 0.8s cubic-bezier(0.65, 0, 0.35, 1);
+        }
+        .face {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 1.3em;
+            line-height: 1.3;
+            text-align: center;
+            white-space: nowrap;
+            -webkit-backface-visibility: hidden;
+            backface-visibility: hidden;
+            opacity: 0;
+            transition: opacity 0.45s ease-in;
+        }
+        .face.front {
+            opacity: 1;
+            transition: opacity 0.8s ease-out;
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .drum, .face { transition: none; }
         }
         .line1 {
             animation: typing 3s steps(20, end) forwards, blink-cursor 0.7s step-end infinite;
@@ -258,10 +349,21 @@
                 max-width: 92vw;
             }
             .footer {
-                font-size: 3.5vw;
+                font-size: max(13px, 3.5vw);
             }
-            .footer-links {
-                font-size: 3.2vw;
+        }
+        /* Phones: the tagline link and the footer links get finger-sized targets without moving anything. */
+        @media (pointer: coarse) {
+            .solutions::before,
+            .footer a::before {
+                content: "";
+                position: absolute;
+            }
+            .solutions::before {
+                inset: -0.45em -0.2em;
+            }
+            .footer a::before {
+                inset: -0.7em -0.3em;
             }
         }
 
@@ -745,11 +847,17 @@
     <div class="header">Promontory AI</div>
     <div class="content">
         <div class="typing-container">
-            <span class="typing-text line1" id="line1">We design intelligent solutions,   </span>
+            <span class="typing-text line1" id="line1">We design <a class="solutions" id="solutions" href="https://apps.promontoryai.com/" aria-label="intelligent solutions: see our products"><span class="prism"><span class="prism-size">intelligent solutions,</span><span class="drum" id="drum" aria-hidden="true">
+                <!-- One face per name. A new product is one more line here, linking to its section of the products page. -->
+                <span class="face front" data-href="https://apps.promontoryai.com/">intelligent solutions,</span>
+                <span class="face" data-href="https://apps.promontoryai.com/#centersync">CenterSync,</span>
+                <span class="face" data-href="https://apps.promontoryai.com/#off-script">Off-Script,</span>
+                <span class="face" data-href="https://apps.promontoryai.com/#reverb">ReVerb,</span>
+            </span></span></a>   </span>
             <span class="typing-text line2" id="line2" style="visibility: hidden;">so forward-thinking businesses flourish.   </span>
         </div>
     </div>
-    <div class="footer">ask@promontoryai.com<nav class="footer-links" aria-label="Products and policies"><a href="https://apps.promontoryai.com/">Products</a> · <a href="/terms/">Terms</a> · <a href="/privacy/">Privacy</a></nav></div>
+    <div class="footer"><nav aria-label="Contact and policies"><a class="contact" id="contact" href="mailto:ask@promontoryai.com" aria-label="Contact: email ask@promontoryai.com"><span class="contact-size" aria-hidden="true">Contact</span><span class="contact-text"><i class="caret"></i><span id="contactWord">Contact</span></span></a><span class="footer-dot">·</span><a href="/terms/">Terms</a><span class="footer-dot">·</span><a href="/privacy/">Privacy</a></nav></div>
 
     <!-- Cookie Consent Notification. Switched off for now: see SHOW_COOKIE_BANNER in the script below. -->
     <div id="consentNotification" class="consent-notification">
@@ -825,7 +933,77 @@
         }, 3250);
         setTimeout(() => {
             document.getElementById("line2").classList.add("finished");
+            rollPrism();
         }, 7250);
+
+    const wait = ms => new Promise(r => setTimeout(r, ms));
+    const canHover = matchMedia('(hover: hover)').matches;
+
+    // The prism: faces set evenly around its axis. Once the tagline has typed it rolls forward through
+    // the products for a few rounds and comes to rest on "intelligent solutions". A click opens the
+    // name facing the visitor; hovering holds it still.
+    const PRISM_TURN = 800, PRISM_HOLD = 1400, PRISM_HOLD_HOME = 2800, PRISM_ROUNDS = 3;
+    const prismLink = document.getElementById('solutions');
+    const drum = document.getElementById('drum');
+    const faces = Array.from(drum.querySelectorAll('.face'));
+    const prismStep = 360 / faces.length;
+    const prismRadius = (1.3 / 2) / Math.tan(Math.PI / faces.length); // in em; 1.3 is the line height
+    let prismAt = 0, prismAngle = 0, prismHeld = false;
+    faces.forEach((face, i) => { face.style.transform = `rotateX(${i * prismStep}deg) translateZ(${prismRadius}em)`; });
+    drum.style.transition = 'none'; // place it without animating
+    drum.style.transform = `translateZ(${-prismRadius}em) rotateX(0deg)`;
+    void drum.offsetWidth;
+    drum.style.transition = '';
+    if (canHover) {
+        prismLink.addEventListener('mouseenter', () => { prismHeld = true; });
+        prismLink.addEventListener('mouseleave', () => { prismHeld = false; });
+    }
+    function turnPrism() {
+        const next = (prismAt + 1) % faces.length;
+        prismAngle -= prismStep;
+        drum.style.transform = `translateZ(${-prismRadius}em) rotateX(${prismAngle}deg)`;
+        faces[prismAt].classList.remove('front');
+        faces[next].classList.add('front');
+        prismLink.href = faces[next].dataset.href;
+        prismAt = next;
+    }
+    async function rollPrism() {
+        if (faces.length < 2 || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        await wait(1200);
+        for (let round = 0; round < PRISM_ROUNDS; round++) {
+            for (let i = 0; i < faces.length; i++) {
+                while (prismHeld) await wait(100);
+                turnPrism();
+                await wait(PRISM_TURN);
+                if (prismAt === 0 && round === PRISM_ROUNDS - 1) return;
+                await wait(prismAt === 0 ? PRISM_HOLD_HOME : PRISM_HOLD);
+            }
+        }
+    }
+
+    // Contact: on a computer, hovering types the address out to the left, so Terms · Privacy never
+    // move. A click or tap opens email either way.
+    (function () {
+        const link = document.getElementById('contact');
+        const text = document.getElementById('contactWord');
+        let run = 0;
+        async function typeLeft(target) {
+            const my = ++run;
+            link.classList.add('typing');
+            let s = text.textContent;
+            while (!target.endsWith(s)) { s = s.slice(1); text.textContent = s; await wait(22); if (my !== run) return; }
+            while (s !== target) { s = target.slice(target.length - s.length - 1); text.textContent = s; await wait(28); if (my !== run) return; }
+            setTimeout(() => { if (my === run) link.classList.remove('typing'); }, 450);
+        }
+        const show = () => typeLeft('ask@promontoryai.com');
+        const hide = () => typeLeft('Contact');
+        if (canHover) {
+            link.addEventListener('mouseenter', show);
+            link.addEventListener('mouseleave', hide);
+        }
+        link.addEventListener('focus', () => { if (link.matches(':focus-visible')) show(); });
+        link.addEventListener('blur', hide);
+    })();
     
     // Cookie Consent Management System
     // The banner is hidden because the site sets no marketing cookies. To bring it back, set this to
