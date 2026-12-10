@@ -7206,17 +7206,17 @@ if (m.type === 'close') {
     // only when it says they're on is /billing/me asked, so with billing off the app asks nothing
     // about an account. Until /me says they are on, none of this shows
     // and the app is exactly what it was: no chip, no bar, no checkout script. When they are on,
-    // the chip in the top bar says what's left, the plan sheet sells Pro and extra hours through
-    // Paddle's checkout (its script fetched only when someone opens it), and running out mid-
-    // meeting says so in a bar above the panels — the transcript and everything else stay put.
+    // the chip in the top bar says what's left, the plan sheet sells Pro and extra hours on
+    // Promontory AI's shared pay page (opened in a new tab; this page never loads Paddle), and
+    // running out mid-meeting says so in a bar above the panels — the transcript and everything
+    // else stay put.
     const billingUrl = `${API_BASE}/api/reverb/billing`;
-    const PADDLE_JS = 'https://cdn.paddle.com/paddle/v2/paddle.js';
     const PRICES = { month: { price: '$29', per: 'a month' }, year: { price: '$290', per: 'a year' } };
     const HOUR_PRICE = 3;
     const MAX_QTY = 50;
     const billing = {
-        me: null, interval: 'month', qty: 1, paddleLoad: null, paddleReady: false,
-        pending: null,           // a checkout that completed, until /me shows it
+        me: null, interval: 'month', qty: 1,
+        pending: null,           // a checkout opened in the pay page's tab, until /me shows it
         bar: null,               // 'grace' | 'stopped' | 'out' while the hours bar is up
         refreshTimer: 0,
         serverOn: undefined,     // what /billing/config said: true, false, or not heard yet
@@ -7378,7 +7378,7 @@ if (m.type === 'close') {
 
     async function openPlan(focus) {
         if (!billingOn()) return;
-        planStatus(billing.pending ? 'Payment received — adding it to your account…' : '');
+        planStatus(billing.pending ? PENDING_TEXT : '');
         renderPlanSheet();
         $('plan-modal').classList.remove('hidden');
         const target = focus === 'hours' ? $('plan-hours') : focus === 'upgrade' && !$('plan-upgrade').hidden ? $('plan-upgrade') : null;
@@ -7391,75 +7391,57 @@ if (m.type === 'close') {
     }
     const closePlan = () => $('plan-modal').classList.add('hidden');
 
-    // Paddle's own script, the first time it's needed — never on a visit that doesn't buy.
-    function loadPaddle() {
-        if (window.Paddle) return Promise.resolve(window.Paddle);
-        if (!billing.paddleLoad) {
-            billing.paddleLoad = new Promise((resolve, reject) => {
-                const s = document.createElement('script');
-                s.src = PADDLE_JS;
-                s.async = true;
-                s.onload = () => (window.Paddle ? resolve(window.Paddle) : reject(new Error('no Paddle')));
-                s.onerror = () => reject(new Error('Paddle script failed'));
-                document.head.append(s);
-            }).catch((err) => { billing.paddleLoad = null; throw err; });
-        }
-        return billing.paddleLoad;
-    }
+    const PENDING_TEXT = 'Finish paying in the new tab. This updates by itself once it goes through.';
 
+    // Payment happens on Promontory AI's shared pay page, apps.promontoryai.com/pay, where every
+    // Promontory AI app takes payment (Paddle approves checkouts per domain, and this page's domain
+    // isn't one of them). The server makes the checkout, with the price and this account's signed
+    // details, and the page opens in a new tab; this tab then watches for the purchase to land.
     async function openCheckout(kind) {
         const me = billing.me;
-        if (!me || !me.checkout || !me.checkout.prices) return;
-        const prices = me.checkout.prices;
-        const items = kind === 'hours'
-            ? [{ priceId: prices.hour, quantity: billing.qty }]
-            : [{ priceId: billing.interval === 'year' ? prices.yearly : prices.monthly, quantity: 1 }];
-        if (!items[0].priceId) { planStatus('Checkout isn’t available right now. Try again later.', 'bad'); return; }
+        if (!me) return;
         planStatus('Opening checkout…');
-        let Paddle;
-        try { Paddle = await loadPaddle(); }
-        catch (err) { planStatus('Checkout couldn’t load. Check your connection, then try again.', 'bad'); return; }
+        // Opened inside the click, so it isn't taken for a pop-up; pointed at the pay page once
+        // the server has made the checkout.
+        const win = window.open('', '_blank');
         try {
-            if (!billing.paddleReady) {
-                if (me.checkout.environment === 'sandbox') Paddle.Environment.set('sandbox');
-                Paddle.Initialize({ token: me.checkout.clientToken, eventCallback: onPaddleEvent });
-                billing.paddleReady = true;
-            }
-            billing.checkoutKind = kind;
+            const body = kind === 'hours' ? { kind: 'hours', quantity: billing.qty } : { kind: 'pro', interval: billing.interval };
+            const r = await apiFetch(`${billingUrl}/checkout`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+            const d = await r.json().catch(() => ({}));
+            if (!r.ok || !d.url) throw new Error(d.error || 'no link');
             billing.before = { plan: me.plan, purchased: (me.secondsLeft && me.secondsLeft.purchased) || 0 };
-            // customData is the server's, signed for this account, and passed on untouched: the
-            // payment's webhook trusts the email in it only when the signature checks out.
-            const opts = { items, customer: { email: me.email } };
-            if (me.checkout.customData) opts.customData = me.checkout.customData;
-            Paddle.Checkout.open({
-                ...opts,
-                settings: {
-                    displayMode: 'overlay',
-                    theme: matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light',
-                    allowLogout: false,
-                },
-            });
-            planStatus('');
+            if (win) {
+                try { win.opener = null; } catch (err) { /* ignore */ }
+                win.location.href = d.url;
+                planStatus(PENDING_TEXT);
+            } else {
+                // A blocked tab: never navigate this one away, a meeting may be running in it.
+                const el = $('plan-status');
+                el.dataset.tone = '';
+                const a = document.createElement('a');
+                a.href = d.url;
+                a.target = '_blank';
+                a.rel = 'noopener';
+                a.textContent = 'Open the payment page';
+                el.replaceChildren(a, document.createTextNode(' to finish paying. This updates by itself once it goes through.'));
+            }
+            awaitPurchase(kind);
         } catch (err) {
-            console.error('ReVerb checkout error:', err);
-            planStatus('Checkout couldn’t open. Try again in a moment.', 'bad');
+            if (win) win.close();
+            planStatus(err.message && err.message !== 'no link' ? err.message : 'Checkout couldn’t open. Try again in a moment.', 'bad');
         }
     }
 
-    function onPaddleEvent(ev) {
-        if (!ev || !ev.name) return;
-        if (ev.name === 'checkout.completed') awaitPurchase();
-    }
-
-    // The payment lands with Paddle first and reaches our server a moment later, so /me is
-    // asked again for a little while until it shows.
-    async function awaitPurchase() {
-        const kind = billing.checkoutKind;
+    // Paying takes a few minutes in the other tab, and the payment reaches our server a moment
+    // after Paddle has it, so /me is asked every few seconds for a while until it shows. A newer
+    // checkout takes over the watch.
+    async function awaitPurchase(kind) {
         const before = billing.before || { plan: 'free', purchased: 0 };
-        billing.pending = { kind, at: Date.now() };
-        planStatus('Payment received — adding it to your account…');
-        for (let i = 0; i < 20; i++) {
-            await new Promise((r) => setTimeout(r, i < 5 ? 1500 : 3000));
+        const mine = { kind, at: Date.now() };
+        billing.pending = mine;
+        for (let i = 0; i < 80 && billing.pending === mine; i++) {
+            await new Promise((r) => setTimeout(r, i < 5 ? 2000 : 5000));
+            if (billing.pending !== mine) return;
             const me = await refreshBilling();
             if (!me) continue;
             const landed = kind === 'hours'
@@ -7473,8 +7455,9 @@ if (m.type === 'close') {
                 return;
             }
         }
+        if (billing.pending !== mine) return;
         billing.pending = null;
-        planStatus('Your payment went through. It can take a minute or two to show here — check back shortly.');
+        planStatus('If you finished paying, it can take a minute or two to show here. Check back shortly.');
     }
 
     async function manageBilling() {

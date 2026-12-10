@@ -7,24 +7,23 @@
          allowed so the dev path in API_BASE keeps working. No inline script runs: every
          script is a file, so injected markup can't execute anything. Inline style is still
          allowed (styling can't run code). frame-src is the bridge that carries saved meetings
-         over from the old address. Paddle's are only for checkout (paid plans): its script is
-         loaded only when someone opens checkout, and its overlay is a frame from buy.paddle.com
-         (sandbox-buy.paddle.com while testing). Scripts from elsewhere are pinned to the one
-         analytics file and Paddle's v2 directory, not whole hosts: with encrypted sync, a script
-         on this page could read a passphrase as it is typed. -->
+         over from the old address. Nothing from Paddle runs here: paid plans are bought on
+         Promontory AI's shared pay page (apps.promontoryai.com/pay), opened in a new tab. Scripts
+         from elsewhere are pinned to the one analytics file, not whole hosts: with encrypted sync,
+         a script on this page could read a passphrase as it is typed. -->
     <meta http-equiv="Content-Security-Policy" content="
         default-src 'self';
         base-uri 'self';
         object-src 'none';
         form-action 'self';
-        script-src 'self' blob: https://cdn.paddle.com/paddle/v2/;
-        frame-src https://promontoryai.com https://buy.paddle.com https://sandbox-buy.paddle.com;
+        script-src 'self' blob:;
+        frame-src https://promontoryai.com;
         worker-src 'self' blob:;
-        style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.paddle.com;
+        style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
         font-src 'self' https://fonts.gstatic.com;
-        img-src 'self' data: https://cdn.paddle.com;
+        img-src 'self' data:;
         media-src 'self' blob:;
-        connect-src 'self' blob: https://api-promontory.onrender.com wss://api-promontory.onrender.com http://localhost:* ws://localhost:* https://checkout-service.paddle.com https://sandbox-checkout-service.paddle.com;
+        connect-src 'self' blob: https://api-promontory.onrender.com wss://api-promontory.onrender.com http://localhost:* ws://localhost:*;
     ">
     <!-- viewport-fit=cover makes env(safe-area-inset-*) report the notch and home indicator,
          which the phone layout pads around. -->
