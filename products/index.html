@@ -27,21 +27,6 @@ a { color:inherit; }
 #products { counter-reset:post; }
 .post { counter-increment:post; }
 .num::before { content:counter(post, decimal-leading-zero); }
-.glance-link { font-size:14px; color:var(--dim); text-decoration:none; }
-.glance-link:hover { color:#fff; }
-.glance { padding:72px clamp(16px,5vw,80px); border-bottom:1px solid var(--line); scroll-margin-top:0; }
-.glance h2 { font-weight:200; font-size:clamp(26px,3vw,38px); margin:0 0 8px; }
-.glance .sub { color:var(--dim); margin:0 0 28px; font-size:15px; }
-.glance table { width:100%; border-collapse:collapse; }
-.glance th { text-align:left; font-weight:400; font-size:12px; letter-spacing:.18em; text-transform:uppercase; color:var(--dim); padding:0 16px 12px 0; border-bottom:1px solid var(--line); }
-.glance td { vertical-align:top; padding:18px 16px 18px 0; border-bottom:1px solid var(--line); }
-.glance .g-name a { font-size:20px; font-weight:300; text-decoration:none; }
-.glance .g-for { color:var(--dim); font-size:15px; }
-.glance .g-plans { list-style:none; margin:0; padding:0; }
-.glance .g-plans li { font-size:15px; padding:2px 0; }
-.glance .g-plans .g-price { font-weight:400; }
-.glance .g-plans .g-alt { color:var(--dim); }
-.glance .g-read { white-space:nowrap; font-size:14px; }
 .chapters a { display:flex; gap:14px; padding:10px 0; text-decoration:none; color:var(--dim); border-top:1px solid var(--line); font-size:15px; }
 .chapters a .n { width:26px; }
 .chapters a.on, .chapters a:hover { color:#fff; }
@@ -96,10 +81,6 @@ a { color:inherit; }
   .chapters a .n { width:auto; }
   .side .nav { margin:0; flex-direction:row; flex-wrap:wrap; gap:4px 14px; width:100%; }
   .cols { grid-template-columns:1fr; gap:32px; }
-  .glance thead { display:none; }
-  .glance table, .glance tbody, .glance tr, .glance td { display:block; width:100%; }
-  .glance tr { border-bottom:1px solid var(--line); padding:14px 0; }
-  .glance td { border:0; padding:4px 0; }
   .post { scroll-margin-top:120px; }
 }
 
@@ -110,7 +91,6 @@ a { color:inherit; }
   <header class="side">
     <a class="brand" href="/">Promontory AI</a>
     <p class="kicker">Products</p>
-    <a class="glance-link" href="#prices">Prices at a glance</a>
     <nav aria-label="Products"><ol class="chapters"><li><a href="#centersync" data-ch="centersync"><span class="n" aria-hidden="true"></span>CenterSync</a></li><li><a href="#off-script" data-ch="off-script"><span class="n" aria-hidden="true"></span>Off-Script</a></li><li><a href="#reverb" data-ch="reverb"><span class="n" aria-hidden="true"></span>ReVerb</a></li></ol></nav>
     <nav class="nav" aria-label="Main"><a href="/terms/">Terms</a><a href="/refunds/">Refunds</a><a href="/privacy/">Privacy</a><a href="mailto:ask@promontoryai.com">Contact</a></nav>
   </header>
@@ -120,33 +100,9 @@ a { color:inherit; }
       <h1>Notes from the Promontory AI team</h1>
       <p>We design intelligent solutions, so forward-thinking businesses flourish. These are the products we have built and sell, each written up by the people who make it: what it does, who it is for, what you get and what it costs.</p>
     </section>
-    <section class="glance" id="prices" aria-labelledby="prices-h">
-      <p class="kicker">Pricing</p>
-      <h2 id="prices-h">Prices at a glance</h2>
-      <p class="sub">Every product we sell and what it costs. Prices are in US dollars. Sales tax or VAT is added at checkout where it applies.</p>
-      <table>
-        <thead><tr><th scope="col">Product</th><th scope="col">For</th><th scope="col">Plans and prices</th><th scope="col"><span class="sr">Details</span></th></tr></thead>
-        <tbody><tr>
-        <td class="g-name"><a href="#centersync">CenterSync</a></td>
-        <td class="g-for">For learning centers</td>
-        <td><ul class="g-plans"><li><span class="g-planname">Up to 100 students:</span> <span class="g-price">$49 a month</span> <span class="g-alt">or $490 a year</span></li><li><span class="g-planname">101–250 students:</span> <span class="g-price">$79 a month</span> <span class="g-alt">or $790 a year</span></li><li><span class="g-planname">251 students or more:</span> <span class="g-price">$119 a month</span> <span class="g-alt">or $1,190 a year</span></li></ul></td>
-        <td class="g-read"><a href="#centersync">Read the note</a></td>
-      </tr><tr>
-        <td class="g-name"><a href="#off-script">Off-Script</a></td>
-        <td class="g-for">For research and feedback</td>
-        <td><ul class="g-plans"><li><span class="g-planname">Free:</span> <span class="g-price">$0</span></li><li><span class="g-planname">Pro:</span> <span class="g-price">$29 a month</span> <span class="g-alt">or $290 a year</span></li></ul></td>
-        <td class="g-read"><a href="#off-script">Read the note</a></td>
-      </tr><tr>
-        <td class="g-name"><a href="#reverb">ReVerb</a></td>
-        <td class="g-for">For meetings</td>
-        <td><ul class="g-plans"><li><span class="g-planname">Free:</span> <span class="g-price">$0</span></li><li><span class="g-planname">Pro:</span> <span class="g-price">$29 a month</span> <span class="g-alt">or $290 a year</span></li><li><span class="g-planname">Extra hours:</span> <span class="g-price">$3 an hour</span></li></ul></td>
-        <td class="g-read"><a href="#reverb">Read the note</a></td>
-      </tr></tbody>
-      </table>
-    </section>
     <main id="products">
-  <!-- POST: CenterSync. To add a product: copy this <article>, its chapter link in the side index,
-       and its row in Prices at a glance. Numbers update by themselves. -->
+  <!-- POST: CenterSync. To add a product: copy this <article> and its chapter link in the side index.
+       Numbers update by themselves. -->
   <article class="post" id="centersync" aria-labelledby="centersync-h">
     <p class="num" aria-hidden="true"></p>
     <p class="kicker">CenterSync · For learning centers · December 2026</p>
@@ -166,8 +122,8 @@ a { color:inherit; }
       <p class="post-links"><a class="cta" href="https://centersync.promontoryai.com" target="_blank" rel="noopener">Visit CenterSync →</a> <a class="small-link" href="https://centersync.promontoryai.com/terms" target="_blank" rel="noopener">CenterSync terms</a><a class="small-link" href="https://centersync.promontoryai.com/privacy" target="_blank" rel="noopener">CenterSync privacy</a><a class="small-link" href="/refunds/">Refund policy</a></p>
     </section>
   </article>
-  <!-- POST: Off-Script. To add a product: copy this <article>, its chapter link in the side index,
-       and its row in Prices at a glance. Numbers update by themselves. -->
+  <!-- POST: Off-Script. To add a product: copy this <article> and its chapter link in the side index.
+       Numbers update by themselves. -->
   <article class="post" id="off-script" aria-labelledby="off-script-h">
     <p class="num" aria-hidden="true"></p>
     <p class="kicker">Off-Script · For research and feedback · December 2026</p>
@@ -187,8 +143,8 @@ a { color:inherit; }
       <p class="post-links"><a class="cta" href="https://off-script.promontoryai.com" target="_blank" rel="noopener">Visit Off-Script →</a> <a class="small-link" href="https://off-script.promontoryai.com/terms" target="_blank" rel="noopener">Off-Script terms</a><a class="small-link" href="https://off-script.promontoryai.com/privacy" target="_blank" rel="noopener">Off-Script privacy</a><a class="small-link" href="/refunds/">Refund policy</a></p>
     </section>
   </article>
-  <!-- POST: ReVerb. To add a product: copy this <article>, its chapter link in the side index,
-       and its row in Prices at a glance. Numbers update by themselves. -->
+  <!-- POST: ReVerb. To add a product: copy this <article> and its chapter link in the side index.
+       Numbers update by themselves. -->
   <article class="post" id="reverb" aria-labelledby="reverb-h">
     <p class="num" aria-hidden="true"></p>
     <p class="kicker">ReVerb · For meetings · December 2026</p>
