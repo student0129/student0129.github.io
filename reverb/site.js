@@ -63,6 +63,9 @@ window.REVERB_SITE = {
     // `quiet` is for a tab that is already reacting to the signal: no need to send it again.
     window.REVERB_SITE.clearBrowser = function (quiet) {
         each(function (store) { keysIn(store).forEach(function (key) { store.removeItem(key); }); });
+        // Encrypted sync's keys and its Recently Removed list (IndexedDB). An open tab closes its
+        // connection when asked, so this isn't left waiting. The synced copy on the server stays.
+        try { if (window.indexedDB) indexedDB.deleteDatabase('reverb-sync'); } catch (e) { /* not available */ }
         if (quiet) return;
         // Another ReVerb tab open in this browser would write its meeting straight back. Setting a
         // key tells every other tab (a 'storage' event); the app hears it, ends without saving and

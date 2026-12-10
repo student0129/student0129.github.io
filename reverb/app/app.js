@@ -29,6 +29,9 @@
     const AUTH_KEY = 'reverb.auth';
     // Set when another tab clears ReVerb from this browser: from then on this tab saves nothing.
     let clearedElsewhere = false;
+    // Encrypted sync of Past Meetings (sync.js), made once the library functions exist. Off unless
+    // the server offers it and the user turns it on.
+    let sync = null;
     function readAuth() {
         try {
             const a = JSON.parse(localStorage.getItem(AUTH_KEY) || 'null');
@@ -66,6 +69,8 @@
         if (c && c.mode) { try { localStorage.setItem('reverb.authMode', c.mode); } catch (err) { /* ignore */ } }
         if (c && c.mode === 'required' && !readAuth()) signInPage();
         else revealApp();
+        // Encrypted sync is asked about only when sign-in is on: with it off, not a single request.
+        if (c && c.mode && c.mode !== 'off') bootSync(c.mode);
     }).catch(revealApp);
 
     const $ = (id) => document.getElementById(id);
@@ -3569,7 +3574,7 @@
     };
     const DOC_BUTTON = { notes: () => `Write the ${kindOf(session.type).doc}`, email: () => 'Draft the Email', coach: () => 'Write My Feedback' };
     const RECAP_NOTE = {
-        recap: 'A share link carries the recap inside the link itself — it isn’t stored anywhere, and anyone with the link can read it. Past meetings are kept in this browser only.',
+        recap: 'A share link carries the recap inside the link itself — it isn’t stored anywhere, and anyone with the link can read it.',
         notes: 'Written by AI from this meeting’s record. Worth a read before you rely on it or pass it on.',
         email: 'A draft, from this meeting’s record. Read it before you send it — names and dates most of all.',
         coach: 'Only you see this. It isn’t part of the recap, the share link or the follow-up email.',
@@ -3677,7 +3682,9 @@
         $('recap-link').hidden = !isRecap;
         $('recap-email').hidden = !(isRecap || (recapTab === 'email' && docs.email && !docRun));
         $('recap-email').textContent = isRecap ? 'Email' : 'Open in Mail';
-        $('recap-note').textContent = RECAP_NOTE[recapTab];
+        $('recap-note').textContent = recapTab === 'recap'
+            ? `${RECAP_NOTE.recap} ${syncIsOnHere() ? 'Past meetings are kept in this browser and, end-to-end encrypted, in your synced copy.' : 'Past meetings are kept in this browser only.'}`
+            : RECAP_NOTE[recapTab];
         $('outcome-rewrite').hidden = true;
         if (isRecap) return;
 
@@ -3742,7 +3749,7 @@
                 // A meeting already saved keeps what is written for it afterwards.
                 const saved = readLibrary();
                 const entry = saved.find((e) => e.id === meetingId());
-                if (entry && docs[what]) { entry.docs = savedDocs(); writeLibrary(saved); }
+                if (entry && docs[what]) { entry.docs = savedDocs(); bumpEdited(entry); writeLibrary(saved); if (sync) sync.poke(); }
             }
         }
     }
@@ -3846,6 +3853,10 @@
     // Kept only when the user asks — End session still erases the meeting itself. One entry
     // per meeting, keyed by when it started, so saving again updates rather than duplicates.
     const meetingId = () => `m-${startedAt || 0}`;
+    const libraryOrder = (a, b) => (b.savedAt || 0) - (a.savedAt || 0) || (a.id < b.id ? 1 : a.id > b.id ? -1 : 0);
+    // Every change to a saved meeting moves its clock on, never back, whatever this device's clock says.
+    const editedOf = (e) => (Number.isFinite(e.editedAt) ? e.editedAt : Number.isFinite(e.savedAt) ? e.savedAt : 0);
+    const bumpEdited = (e, prev = e) => { e.editedAt = Math.max(Date.now(), (prev ? editedOf(prev) : 0) + 1); return e; };
     function readLibrary() {
         try {
             const v = JSON.parse(localStorage.getItem(LIBRARY_KEY) || '[]');
@@ -3854,26 +3865,50 @@
     }
     // When the browser's storage is full, the oldest meetings give up their transcripts first;
     // their recaps stay, and can still be asked about.
-    function writeLibrary(list) {
-        let entries = list.slice(0, LIBRARY_MAX);
+    // Past the cap, the order is (savedAt, then id) newest first, so every synced device drops the
+    // same meetings. Returns the entries dropped past the cap (an array, so truthy) or false.
+    //
+    // A write from sync (fromSync) is in the background, so it gives up nothing of the user's own:
+    // only transcripts `canDrop` says are safe in the synced copy may go, a write that grows the
+    // library must leave room for the meeting in progress (its crash-safety copy) and sync's small
+    // records, and if it can't, the library is left exactly as it was and false is returned with no
+    // error shown here (the sync line says the storage is full). Sync records its own evictions.
+    const HEADROOM_KEY = 'reverb.sync.headroom';
+    const HEADROOM_CHARS = 256 * 1024;
+    function writeLibrary(list, { fromSync = false, canDrop = null } = {}) {
+        const all = list.length > LIBRARY_MAX ? list.slice().sort(libraryOrder) : list;
+        let entries = all.slice(0, LIBRARY_MAX);
+        const evicted = all.slice(LIBRARY_MAX);
+        let before = null;
+        if (fromSync) try { before = localStorage.getItem(LIBRARY_KEY); } catch (err) { /* blocked: the write fails too */ }
         for (;;) {
             try {
-                localStorage.setItem(LIBRARY_KEY, JSON.stringify(entries));
+                const json = JSON.stringify(entries);
+                localStorage.setItem(LIBRARY_KEY, json);
+                if (fromSync && json.length > (before || '').length + 1024) {
+                    try { localStorage.setItem(HEADROOM_KEY, 'x'.repeat(HEADROOM_CHARS)); } finally { try { localStorage.removeItem(HEADROOM_KEY); } catch (err) { /* never written */ } }
+                }
                 reflectLibrary();
-                return true;
+                if (sync && !fromSync) for (const e of evicted) sync.noteDelete(e.id, 'evicted', e);
+                return evicted;
             } catch (err) {
                 let oldest = -1;
-                entries.forEach((e, i) => { if (e.transcript) oldest = i; });
+                entries.forEach((e, i) => { if (e.transcript && (!fromSync || (canDrop && canDrop(e)))) oldest = i; });
                 if (oldest < 0) break;
                 entries = entries.map((e, i) => (i === oldest ? { ...e, transcript: '' } : e));
             }
+        }
+        if (fromSync) {
+            try { if (before === null) localStorage.removeItem(LIBRARY_KEY); else localStorage.setItem(LIBRARY_KEY, before); } catch (err) { /* it fitted a moment ago */ }
+            return false;
         }
         errorEl.textContent = 'Could not save — this browser’s storage is full or blocked.';
         reflectLibrary();
         return false;
     }
     // A saved meeting keeps its recap and, so it can be asked about later, its transcript, its
-    // summary and the corrections made to it. In this browser only, until it is deleted.
+    // summary and the corrections made to it. In this browser (and, with sync on, end-to-end
+    // encrypted in the user's synced copy), until it is deleted.
     function saveToLibrary() {
         if (!segments.length) return;
         const transcript = attributedTranscript(0, { timed: true });
@@ -3888,7 +3923,10 @@
             notes: sessionNotes.trim().slice(0, NOTES_MAX),
             ...(Object.keys(savedDocs()).length ? { docs: savedDocs() } : {}),
         };
+        bumpEdited(entry, readLibrary().find((e) => e.id === entry.id) || null);
         if (!writeLibrary([entry, ...readLibrary().filter((e) => e.id !== entry.id)])) return;
+        // A deliberate save: kept everywhere, even if another device deleted it meanwhile.
+        if (sync) sync.resave([entry.id]);
         $('recap-save').textContent = 'Saved';
         toast('Saved to Past Meetings');
     }
@@ -3906,7 +3944,14 @@
             const info = el('button', 'open-meeting');
             info.type = 'button';
             info.title = 'Open its recap and ask about it';
-            info.append(el('div', 'title', r.title), el('div', 'when',
+            const titleEl = el('div', 'title', r.title);
+            const why = sync && sync.view.unlocked && sync.view.notSynced[entry.id];
+            if (why) {
+                const tag = el('span', 'sync-tag', 'Not synced');
+                tag.title = why === 'too_large' ? 'Too large to sync' : 'Kept in this browser only';
+                titleEl.append(tag);
+            }
+            info.append(titleEl, el('div', 'when',
                 [new Date(r.date).toLocaleDateString([], { weekday: 'short', year: 'numeric', month: 'short', day: 'numeric' }),
                     r.minutes ? `${r.minutes} min` : '', `${(r.todos || []).filter((t) => !t.done).length} open to-dos`].filter(Boolean).join(' · ')));
             info.addEventListener('click', () => showPastMeeting(entry));
@@ -3926,6 +3971,7 @@
                 if (!armed) { del.textContent = 'Delete?'; armed = setTimeout(() => { armed = 0; del.textContent = 'Delete'; }, 3000); return; }
                 clearTimeout(armed);
                 writeLibrary(readLibrary().filter((e) => e.id !== entry.id));
+                if (sync) sync.noteDelete(entry.id);
                 li.remove();
                 if (!readLibrary().length) openLibrary();
             });
@@ -3938,7 +3984,10 @@
         $('library-backup').hidden = !n;
         $('library-index').hidden = false;
         $('library-meeting').hidden = true;
+        $('library-removed').hidden = true;
         $('library-modal').classList.remove('hidden');
+        reflectSync();
+        if (sync) sync.nudge();
     }
 
     // ---------- backup: saved meetings as a file ----------
@@ -3987,6 +4036,7 @@
             type: KINDS[m.type] ? m.type : 'general', objective: str(m.objective, 600),
             transcript: str(m.transcript, LIBRARY_TRANSCRIPT_CHARS + 100), state, notes: str(m.notes, NOTES_MAX),
             ...(Object.keys(docs).length ? { docs } : {}),
+            ...(Number.isFinite(m.editedAt) && m.editedAt > 0 ? { editedAt: m.editedAt } : {}),
         };
     }
 
@@ -4001,14 +4051,17 @@
         // The same meeting in both: the copy saved later wins.
         const byId = new Map(readLibrary().map((e) => [e.id, e]));
         let added = 0, updated = 0;
+        const restored = [];
         for (const m of incoming) {
             const have = byId.get(m.id);
-            if (!have) { byId.set(m.id, m); added++; }
-            else if (m.savedAt > (have.savedAt || 0)) { byId.set(m.id, m); updated++; }
+            if (!have) { byId.set(m.id, m); added++; restored.push(m.id); }
+            else if (m.savedAt > (have.savedAt || 0)) { byId.set(m.id, bumpEdited(m, have)); updated++; restored.push(m.id); }
         }
-        const merged = [...byId.values()].sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0));
+        const merged = [...byId.values()].sort(libraryOrder);
         const dropped = Math.max(0, merged.length - LIBRARY_MAX);
         if (!writeLibrary(merged)) return;
+        // Restoring is deliberate: a meeting deleted on another device comes back everywhere.
+        if (sync && restored.length) sync.resave(restored.filter((id) => readLibrary().some((e) => e.id === id)));
         openLibrary();
         toast(added || updated
             ? `Restored ${added + updated} meeting${added + updated === 1 ? '' : 's'}${dropped ? ` — the ${dropped} oldest didn’t fit` : ''}`
@@ -4031,8 +4084,11 @@
         pastOpen = entry;
         const r = entry.recap;
         $('library-index').hidden = true;
+        $('library-removed').hidden = true;
         $('library-meeting').hidden = false;
         $('pm-title').textContent = r.title;
+        $('pm-title').hidden = false;
+        $('pm-rename').hidden = true;
         $('pm-when').textContent = [
             new Date(r.date).toLocaleDateString([], { weekday: 'short', year: 'numeric', month: 'short', day: 'numeric' }),
             r.minutes ? `${r.minutes} min` : '', (r.people || []).join(', '),
@@ -6337,6 +6393,7 @@ if (m.type === 'close') {
         const id = pastOpen.id;
         pastChats.delete(id);
         writeLibrary(readLibrary().filter((e) => e.id !== id));
+        if (sync) sync.noteDelete(id);
         showLibraryIndex();
     });
     $('questions-refresh').addEventListener('click', () => runQuestions({ manual: true }));
@@ -6347,6 +6404,10 @@ if (m.type === 'close') {
     }
     document.addEventListener('keydown', (e) => {
         if (e.key !== 'Escape') return;
+        // A sheet or alert on top takes the Escape (the sync sheet's own handler, when focus is in
+        // it); the Past Meetings underneath stays open.
+        if (!$('alert').classList.contains('hidden')) return;
+        if (!$('sync-modal').classList.contains('hidden')) { closeSyncSheet(); return; }
         for (const id of ['recap-modal', 'library-modal']) closeModal(id);
     });
     $('todo-add').addEventListener('click', () => openTodoForm(null));
@@ -6498,6 +6559,7 @@ if (m.type === 'close') {
         if (!site || e.key !== site.clearedSignal || !e.newValue || clearedElsewhere) return;
         clearedElsewhere = true;
         try { if (isListening) await stopListening({ silent: true }); } catch (err) { /* leaving anyway */ }
+        if (sync) await sync.closeDb();
         site.clearBrowser(true);
         location.replace('../#cleared');
     });
@@ -6511,6 +6573,632 @@ if (m.type === 'close') {
         // waiting up to CAPTURE_WATCHDOG_MS for the next sweep.
         checkCapture();
         refreshStateForReader();
+        if (sync) sync.nudge();
+    });
+    window.addEventListener('online', () => { if (sync) sync.reconnect(); });
+
+    // ---------- sync across devices (opt-in, end-to-end encrypted) ----------
+    // The engine is sync.js; this draws it: the switch at the top of Past Meetings, one status line,
+    // a sheet for turning it on, unlocking and its settings, and Recently Removed. None of it shows
+    // unless the server offers sync. Sync runs after saves, off the meeting's path, and never pulls
+    // while a meeting is live.
+    sync = window.REVERB_SYNC_FACTORY ? window.REVERB_SYNC_FACTORY({
+        API_BASE, readAuth, authHeader, readLibrary, writeLibrary, cleanMeeting, LIBRARY_MAX,
+        isListening: () => isListening,
+        onLibraryChanged: () => libraryChangedElsewhere('This meeting was removed on another device'),
+    }) : null;
+    const SC = window.REVERB_SYNC_CRYPTO;
+    const LIBRARY_NOTE = $('library-note').textContent;
+    function bootSync(mode) {
+        if (!sync) return;
+        sync.onChange(() => reflectSync());
+        sync.init(mode);
+    }
+    // The library changed under the open Past Meetings: draw it again, or step back from a meeting that went.
+    function libraryChangedElsewhere(note) {
+        if ($('library-modal').classList.contains('hidden')) return;
+        if (pastOpen) {
+            const now = readLibrary().find((e) => e.id === pastOpen.id);
+            if (!now) { showLibraryIndex(); toast(note); }
+            else if (now.recap.title !== pastOpen.recap.title) { pastOpen = now; $('pm-title').textContent = now.recap.title; }
+        } else if (!$('library-index').hidden) openLibrary();
+    }
+    // Another tab of this browser (with or without sync) changed the library.
+    window.addEventListener('storage', (e) => { if (e.key === LIBRARY_KEY) libraryChangedElsewhere('This meeting was removed in another tab'); });
+
+    const agoText = (t) => {
+        const s = (Date.now() - t) / 1000;
+        if (s < 60) return 'just now';
+        if (s < 3600) return `${Math.round(s / 60)} min ago`;
+        return new Date(t).toLocaleString([], { hour: 'numeric', minute: '2-digit', month: 'short', day: 'numeric' });
+    };
+    const dayText = (iso) => new Date(iso).toLocaleDateString([], { month: 'short', day: 'numeric' });
+    const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+    function syncLine(v) {
+        const off = Object.keys(v.notSynced || {}).length + (v.unreadable || 0);
+        const tail = off ? ` · ${plural(off, 'meeting')} not synced` : '';
+        switch (v.status) {
+            case 'syncing': return { text: v.progress && v.progress.total > 1 ? `Encrypting and uploading ${v.progress.done} of ${v.progress.total}…` : 'Syncing…' };
+            case 'synced': return { text: `Synced · ${agoText(v.lastSyncAt)}${tail}` };
+            case 'locked': return { text: v.detail || 'Locked on this device', tone: 'warn', act: 'Unlock' };
+            case 'offline': return { text: 'Offline — will sync when you’re back', tone: 'warn' };
+            case 'signed_out': return { text: 'Sign in again to sync', tone: 'warn', act: 'Sign In' };
+            case 'full': return { text: 'Sync storage is full — delete some meetings', tone: 'warn' };
+            case 'server_full': return { text: 'Sync is full on our side right now — your meetings are safe in this browser', tone: 'warn' };
+            case 'storage_full': return { text: 'This browser’s storage is full — nothing here was changed. Delete some meetings to keep syncing.', tone: 'bad' };
+            case 'review': return v.review && v.review.evicted
+                ? { text: `Syncing would remove ${plural(v.review.count, 'meeting')} here — waiting for you`, tone: 'warn', act: 'Review' }
+                : { text: `${plural(v.review ? v.review.count : 0, 'meeting was', 'meetings were')} removed on another device`, tone: 'warn', act: 'Review' };
+            case 'gone': return { text: 'Sync was turned off from another device, or your synced copy was deleted. Meetings in this browser are kept.', tone: 'warn', act: 'OK' };
+            case 'error': return { text: 'Couldn’t sync.', tone: 'bad', act: 'Try Again' };
+            case 'pro_required': return {
+                text: `Sync is paused — it’s part of ReVerb Pro. Your synced meetings still come down here${v.deleteAt ? `; the synced copy is kept until ${dayText(v.deleteAt)}` : ''}.`,
+                tone: 'warn', act: 'Upgrade',
+            };
+            default: return { text: '' };
+        }
+    }
+    // Sync is Pro only when billing is on. Whether this user has Pro comes from billing's /me; until
+    // that is known, the server's answer (402 pro_required) decides.
+    function syncNeedsPro() {
+        if (!sync || !sync.view.config || !sync.view.config.proOnly) return false;
+        try { return Boolean(billing.me && billing.me.enabled && billing.me.plan !== 'pro'); } catch { return false; }
+    }
+    function offerPro() {
+        showAlert({
+            title: 'Sync Is Part of Pro',
+            message: 'Sync Across Devices keeps your saved meetings on all your devices, end-to-end encrypted. It comes with ReVerb Pro. Meetings saved in this browser stay here either way.',
+            actions: [
+                { label: 'See Pro', style: 'default', run: () => openPlan('upgrade') },
+                { label: 'Not Now', style: 'cancel' },
+            ],
+        });
+    }
+    function syncIsOnHere() {
+        const st = sync && sync.readState(), a = readAuth();
+        return Boolean(st && st.on && a && a.email && st.email === String(a.email).toLowerCase());
+    }
+    function reflectSync() {
+        if (!sync) return;
+        const v = sync.view, row = $('sync-row');
+        const a = readAuth();
+        row.hidden = !v.offered;
+        // The banner is an alert: it is shown or changed only when what it says changes, so a screen
+        // reader announces it once, not on every redraw.
+        const banner = $('sync-banner');
+        const bannerText = v.offered && v.supported && a && syncIsOnHere() && v.unlocked && v.resetPendingUntil
+            ? `Someone asked to delete your synced meetings. They’ll be deleted on ${dayText(v.resetPendingUntil)} unless you cancel.` : '';
+        if (!bannerText) banner.hidden = true;
+        else if (banner.hidden || $('sync-banner-text').textContent !== bannerText) {
+            $('sync-banner-text').textContent = bannerText;
+            $('sync-banner-btn').textContent = 'This Wasn’t Me';
+            banner.dataset.tone = 'danger';
+            banner.hidden = false;
+        }
+        $('library-note').textContent = v.offered
+            ? LIBRARY_NOTE.replace('saved in this browser only', 'saved in this browser — and, with sync on, encrypted for your other devices')
+            : LIBRARY_NOTE;
+        if (!$('library-modal').classList.contains('hidden')) refreshRemovedRow();
+        if (!v.offered) return;
+        const sw = $('sync-switch'), sub = $('sync-sub');
+        sub.textContent = syncNeedsPro()
+            ? 'Part of ReVerb Pro. End-to-end encrypted with a passphrase only you know.'
+            : 'End-to-end encrypted with a passphrase only you know.';
+        if (!v.supported || !a) {
+            sw.hidden = true;
+            $('sync-line').hidden = true;
+            sub.textContent = !v.supported ? 'This browser can’t sync.' : 'Sign in on ReVerb’s front page to sync your meetings across devices.';
+            return;
+        }
+        const on = syncIsOnHere();
+        sw.hidden = false;
+        sw.checked = on;
+        $('sync-line').hidden = !on;
+        if (on) {
+            const line = syncLine(v);
+            const status = $('sync-status');
+            status.textContent = line.text;
+            if (line.tone) status.dataset.tone = line.tone; else delete status.dataset.tone;
+            $('sync-act').hidden = !line.act;
+            $('sync-act').textContent = line.act || '';
+            $('sync-settings').hidden = !v.unlocked;
+        }
+        if (!$('sync-modal').classList.contains('hidden') && flow.step === 'settings') fillSettings();
+    }
+    async function refreshRemovedRow() {
+        const row = $('rr-row');
+        // Never touches IndexedDB for someone who hasn't used sync in this browser.
+        if (!sync || !sync.view.offered || !sync.view.supported || !sync.readState()) { row.hidden = true; return; }
+        const n = (await sync.listRemoved()).length;
+        row.hidden = !n;
+        row.textContent = `Recently Removed (${n})`;
+    }
+
+    $('sync-act').addEventListener('click', async () => {
+        const v = sync.view;
+        if (v.status === 'locked') openSyncOn();
+        else if (v.status === 'signed_out') location.href = '../';
+        else if (v.status === 'pro_required') openPlan('upgrade');
+        else if (v.status === 'gone') { await sync.acknowledgeGone(); reflectSync(); }
+        else if (v.status === 'review') {
+            const r = v.review || { count: 0 };
+            const n = r.count;
+            if (r.evicted) {
+                // Over the 30-meeting cap: there is no keeping them all, so the choice is when.
+                const also = r.removed ? ` ${plural(r.removed, 'other meeting was', 'other meetings were')} deleted on another device and would be removed here too.` : '';
+                showAlert({
+                    title: 'Remove Older Meetings?',
+                    message: `Together, your devices have ${plural(r.total, 'saved meeting')}. Past Meetings keeps the ${LIBRARY_MAX} most recent, so ${r.evicted === 1 ? 'the oldest one' : `the ${r.evicted} oldest`} would be removed here and on your other devices.${also} Each browser keeps them in Recently Removed for 30 days.`,
+                    actions: [
+                        { label: 'Back Up to a File First', style: 'default', run: () => downloadEverything() },
+                        { label: 'Continue', style: 'destructive', run: () => sync.allowRemovals() },
+                        { label: 'Cancel', style: 'cancel' },
+                    ],
+                });
+                return;
+            }
+            showAlert({
+                title: 'Remove Them Here Too?',
+                message: `Another device removed ${plural(n, 'of your saved meetings', 'of your saved meetings')}. Remove ${n === 1 ? 'it' : 'them'} here too? They’ll stay in Recently Removed for 30 days. Keeping ${n === 1 ? 'it' : 'them'} restores ${n === 1 ? 'it' : 'them'} on all your devices.`,
+                actions: [
+                    { label: 'Keep Them and Restore Everywhere', style: 'default', run: () => sync.keepRemovals() },
+                    { label: 'Remove', style: 'destructive', run: () => sync.allowRemovals() },
+                    { label: 'Cancel', style: 'cancel' },
+                ],
+            });
+        } else sync.run();
+    });
+    $('sync-banner-btn').addEventListener('click', async () => {
+        try { await sync.cancelReset(); toast('Cancelled — your synced copy stays'); } catch (err) { toast('Couldn’t cancel it. Try again.'); }
+        reflectSync();
+    });
+    $('sync-switch').addEventListener('change', (e) => {
+        const sw = e.target;
+        // The switch shows on only once sync really is on here.
+        if (sw.checked) { sw.checked = false; openSyncOn(); return; }
+        sw.checked = true;
+        showAlert({
+            title: 'Turn Off Sync Here?',
+            message: 'Sync stops in this browser and its key is removed. Meetings saved here, and any in Recently Removed, stay. Your synced copy and other devices are unaffected.',
+            actions: [
+                { label: 'Forget on This Device', style: 'destructive', run: forgetHere },
+                { label: 'Turn Off Everywhere…', run: () => openSyncSheet('settings') },
+                { label: 'Cancel', style: 'cancel' },
+            ],
+        });
+    });
+    async function forgetHere() {
+        await sync.forget();
+        reflectSync();
+        toast('Sync is off in this browser');
+    }
+
+    // ---------- the sheet ----------
+    const flow = { step: null, mode: null, prepared: null, handle: null, fails: 0, waitUntil: 0, keyId: null, opener: null };
+    const STEP_TITLES = {
+        fresh: 'Confirm It’s You', explain: 'Turn On Sync', choose: 'Choose a Passphrase', recovery: 'Recovery Key',
+        unlock: 'Unlock Sync', recover: 'Use Recovery Key', newpass: 'New Passphrase', current: 'New Recovery Key',
+        forgot: 'Forgot Both?', settings: 'Sync Settings', working: 'Sync',
+    };
+    const STEP_ACTION = {
+        fresh: 'Email Me a Link', explain: 'Continue', choose: 'Next', recovery: 'Turn On Sync', unlock: 'Unlock',
+        recover: 'Next', newpass: 'Save', current: 'Next', forgot: '', settings: 'Done', working: '',
+    };
+    function syncMsg(text, bad) {
+        const m = $('sync-msg');
+        m.textContent = text || '';
+        if (bad) m.dataset.tone = 'bad'; else delete m.dataset.tone;
+    }
+    function clearSecrets() {
+        for (const id of ['sync-pass', 'sync-pass2', 'sync-unlock-pass', 'sync-recovery-input', 'sync-current', 'sync-new', 'sync-new2', 'sync-current2', 'sync-last']) $(id).value = '';
+        for (const b of document.querySelectorAll('.sync-show')) { b.textContent = 'Show'; for (const id of b.dataset.for.split(' ')) $(id).type = 'password'; }
+        $('sync-recovery').textContent = '';
+        $('sync-saved').checked = false;
+    }
+    function openSyncSheet(step, opts = {}) {
+        flow.step = step;
+        if (opts.mode !== undefined) flow.mode = opts.mode;
+        const a = readAuth();
+        $('sync-username').value = (a && a.email) || '';
+        for (const sec of document.querySelectorAll('.sync-step')) sec.hidden = sec.dataset.step !== step;
+        $('sync-title').textContent = opts.title || STEP_TITLES[step];
+        const next = $('sync-next');
+        next.textContent = opts.action || STEP_ACTION[step];
+        next.hidden = !next.textContent;
+        next.disabled = false;
+        $('sync-cancel').textContent = step === 'settings' ? '' : 'Cancel';
+        $('sync-cancel').style.visibility = step === 'settings' ? 'hidden' : '';
+        syncMsg(opts.msg || '', opts.bad);
+        if (step === 'fresh') $('sync-fresh-email').textContent = (a && a.email) || '';
+        for (const n of document.querySelectorAll('.sync-email')) n.textContent = (a && a.email) || '';
+        if (step === 'explain' || step === 'unlock') placeUploadChoice(step);
+        if (step === 'recovery') reflectRecoveryReady();
+        if (step === 'newpass') {
+            const change = flow.mode === 'change';
+            $('sync-current-field').hidden = !change;
+            $('sync-newpass-lede').textContent = change
+                ? 'Change the passphrase you use to unlock sync. Your other devices stay unlocked.'
+                : 'Your recovery key worked. Choose a new passphrase for unlocking your other devices.';
+            $('sync-newpass-foot').textContent = change
+                ? 'If you think someone knows your passphrase or has one of your devices, use Start Over instead — changing the passphrase doesn’t lock them out.'
+                : 'At least 12 characters. Four or more unrelated words work well.';
+        }
+        if (step === 'settings') fillSettings();
+        // Focus goes back where it came from when the sheet closes.
+        if ($('sync-modal').classList.contains('hidden')) {
+            const from = document.activeElement;
+            flow.opener = from && from !== document.body && !$('sync-modal').contains(from) ? from : null;
+        }
+        $('sync-modal').classList.remove('hidden');
+        const first = $('sync-modal').querySelector(`.sync-step[data-step="${step}"] input:not([type=radio]):not([type=checkbox])`);
+        if (first) first.focus(); else next.focus();
+    }
+    function closeSyncSheet() {
+        if (flow.handle) { flow.handle.raw.fill(0); flow.handle = null; }
+        flow.prepared = null;
+        clearSecrets();
+        $('sync-modal').classList.add('hidden');
+        reflectSync();
+        const back = flow.opener;
+        flow.opener = null;
+        if (back && back.isConnected && !back.closest('.hidden, [hidden]')) back.focus();
+        else if (!$('library-modal').classList.contains('hidden')) ($('sync-switch').hidden ? $('library-title') : $('sync-switch')).focus();
+    }
+    function working(text) {
+        for (const sec of document.querySelectorAll('.sync-step')) sec.hidden = sec.dataset.step !== 'working';
+        $('sync-working').textContent = text;
+        $('sync-next').disabled = true;
+        syncMsg('');
+    }
+    function placeUploadChoice(step) {
+        const choice = $('sync-choice');
+        const n = sync.localCount(flow.keyId);
+        $('sync-modal').querySelector(`.sync-step[data-step="${step}"]`).append(choice);
+        choice.hidden = !n;
+        choice.querySelector('.sync-upload-all').textContent = `Upload the ${plural(n, 'meeting')} in this browser`;
+        const other = sync.otherEmail();
+        // A shared computer: one person's meetings never flow to another's devices without a deliberate tap.
+        choice.querySelector(`input[value="${other ? 'new' : 'all'}"]`).checked = true;
+        choice.querySelector('.sync-upload-note').textContent = other
+            ? `This browser’s meetings were synced by ${other}. They stay out of your sync unless you choose to upload them.`
+            : 'The meetings already here stay in this browser only.';
+    }
+    const uploadAll = () => !$('sync-choice').hidden ? $('sync-choice').querySelector('input[value="all"]').checked : true;
+    function reflectRecoveryReady() {
+        const key = $('sync-recovery').textContent;
+        const last = key.slice(-4);
+        $('sync-next').disabled = !($('sync-saved').checked && last && $('sync-last').value.trim().toUpperCase() === last);
+    }
+    $('sync-saved').addEventListener('change', reflectRecoveryReady);
+    $('sync-last').addEventListener('input', reflectRecoveryReady);
+    for (const b of document.querySelectorAll('.sync-show')) {
+        b.addEventListener('click', () => {
+            const show = b.textContent === 'Show';
+            for (const id of b.dataset.for.split(' ')) $(id).type = show ? 'text' : 'password';
+            b.textContent = show ? 'Hide' : 'Show';
+        });
+    }
+
+    function sessionIssuedAt() {
+        try {
+            const part = readAuth().session.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+            return JSON.parse(atob(part)).iat * 1000;
+        } catch (err) { return 0; }
+    }
+    const freshSignIn = () => Date.now() - sessionIssuedAt() < (((sync.view.config && sync.view.config.freshMinutes) || 30) - 1) * 60000;
+    const SYNC_ERRORS = {
+        pro_required: 'Sync Across Devices is part of ReVerb Pro.',
+        fresh: 'To do this, confirm it’s you first.',
+        wrong_passphrase: 'That passphrase doesn’t match. Try again or use your recovery key.',
+        wrong_recovery: 'That recovery key doesn’t match this account’s synced copy.',
+        recovery_incomplete: 'That doesn’t look like a complete recovery key — check each group.',
+        recovery_typo: 'That doesn’t look like a complete recovery key — check each group.',
+        setup_limit: 'Too many sync accounts were set up from this network today. Try again tomorrow.',
+        offline: 'You’re offline. Try again when you’re back.',
+        network: 'Couldn’t reach ReVerb. Check your connection and try again.',
+        signed_out: 'Your sign-in has run out. Sign in again on ReVerb’s front page.',
+        rate_limited: 'Too many tries. Wait a minute, then try again.',
+        stale: 'Sync was changed on another device just now. Close this and try again.',
+        gone: 'There’s no synced copy any more.',
+        self_check: 'Something went wrong preparing the keys. Nothing was changed. Try again.',
+        bad_kdf: 'The server sent settings this app won’t use. Nothing was changed.',
+        bad_pepper: 'The server sent settings this app won’t use. Nothing was changed.',
+        live: 'End the meeting in progress first. Nothing was changed.',
+        not_synced: 'Couldn’t bring everything up to date first, so nothing was deleted — your synced copy may hold meetings from your other devices. Check the status in Past Meetings, then try again.',
+    };
+    const syncError = (err) => SYNC_ERRORS[(err && (err.code || err.message))] || 'Something went wrong. Try again in a moment.';
+
+    async function openSyncOn() {
+        if (!sync || !sync.view.offered) return;
+        flow.mode = null;
+        openSyncSheet('working', { title: 'Turn On Sync' });
+        working('Checking…');
+        let acct;
+        try { acct = await sync.account(); } catch (err) {
+            // Never read a failure as "no account": that would offer to set up a second one.
+            openSyncSheet('working', { title: 'Turn On Sync', msg: `Couldn’t check sync. ${syncError(err)}`, bad: true });
+            $('sync-working').textContent = '';
+            return;
+        }
+        flow.keyId = acct ? acct.keyId : null;
+        if (acct === null && syncNeedsPro()) { closeSyncSheet(); offerPro(); return; }
+        if (acct === null) {
+            if (!freshSignIn()) { openSyncSheet('fresh', { mode: 'setup' }); return; }
+            openSyncSheet('explain', { mode: 'setup' });
+        } else if (!acct.unlock) openSyncSheet('fresh', { mode: 'unlock' });
+        else openSyncSheet('unlock', { mode: 'unlock' });
+    }
+    $('sync-use-recovery').addEventListener('click', () => openSyncSheet('recover', { mode: 'recover' }));
+    $('sync-forgot').addEventListener('click', () => openSyncSheet('forgot', { mode: 'forgot' }));
+    $('sync-reset').addEventListener('click', async () => {
+        if (!freshSignIn()) { openSyncSheet('fresh', { mode: 'forgot' }); return; }
+        $('sync-reset').disabled = true;
+        try {
+            const until = await sync.requestReset();
+            syncMsg(`Your synced copy will be deleted on ${dayText(until)}. Until then, any device where sync is unlocked can cancel it. After that, turn sync on again to start over.`);
+        } catch (err) { syncMsg(syncError(err), true); }
+        $('sync-reset').disabled = false;
+    });
+    $('sync-cancel').addEventListener('click', closeSyncSheet);
+    $('sync-modal').addEventListener('click', (e) => { if (e.target === $('sync-modal')) closeSyncSheet(); });
+    // Escape closes this sheet only, not Past Meetings underneath it.
+    $('sync-modal').addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeSyncSheet(); } });
+    $('sync-recovery-copy').addEventListener('click', () => copyToClipboard($('sync-recovery').textContent, $('sync-recovery-copy'), 'Recovery key'));
+    $('sync-recovery-download').addEventListener('click', () => {
+        const a = readAuth();
+        const text = [
+            'ReVerb recovery key', '', `Account: ${(a && a.email) || ''}`, `Recovery key: ${$('sync-recovery').textContent}`, '',
+            'If you forget the passphrase for Sync Across Devices, this key is the only other way to open your synced',
+            'meetings. Keep it somewhere safe and private, such as a password manager or on paper. ReVerb never has a copy.',
+            '',
+        ].join('\n');
+        downloadBlob(new Blob([text], { type: 'text/plain' }), 'reverb-recovery-key.txt');
+    });
+
+    function newPassphrase(idA, idB) {
+        const a = readAuth();
+        const p = $(idA).value, q = $(idB).value;
+        const problem = SC.passphraseProblem(p, a && a.email);
+        if (problem) return { problem };
+        if (p !== q) return { problem: 'The two passphrases don’t match.' };
+        return { value: p };
+    }
+
+    $('sync-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const next = $('sync-next');
+        if (next.disabled || next.hidden) return;
+        const step = flow.step;
+        try {
+            if (step === 'settings') { closeSyncSheet(); return; }
+            if (step === 'fresh') {
+                const a = readAuth();
+                next.disabled = true;
+                syncMsg('Sending…');
+                const r = await fetch(`${API_BASE}/api/reverb/auth/start`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: a.email }) });
+                const data = await r.json().catch(() => ({}));
+                if (!r.ok) { syncMsg(data.error || 'Couldn’t send the link. Try again in a moment.', true); next.disabled = false; return; }
+                syncMsg('Sent. Open the link on this device, then come back to Past Meetings.');
+                // Test mode only. Just the token is taken from the answer: the link always goes to
+                // ReVerb's own front page, never to wherever a server's answer might point.
+                const token = /#signin=([\w.-]{1,4096})$/.exec(String(data.link || ''));
+                if (token) {
+                    const link = el('a', '', ' Open the link (test mode)');
+                    link.href = `${new URL('../', location.href).href}#signin=${token[1]}`;
+                    $('sync-msg').append(link);
+                }
+                next.textContent = 'Sent';
+                return;
+            }
+            if (step === 'explain') { flow.uploadAll = uploadAll(); openSyncSheet('choose'); return; }
+            if (step === 'choose') {
+                const { problem, value } = newPassphrase('sync-pass', 'sync-pass2');
+                if (problem) { syncMsg(problem, true); return; }
+                next.disabled = true;
+                syncMsg('Preparing…');
+                try { flow.prepared = await sync.prepareSetup(value); } catch (err) {
+                    if (err.code === 'pro_required') { clearSecrets(); closeSyncSheet(); offerPro(); return; }
+                    throw err;
+                }
+                clearSecrets();
+                openSyncSheet('recovery', { mode: 'setup' });
+                $('sync-recovery').textContent = flow.prepared.recoveryKey;
+                reflectRecoveryReady();
+                return;
+            }
+            if (step === 'recovery') {
+                next.disabled = true;
+                if (flow.mode === 'newkey') {
+                    syncMsg('Saving…');
+                    await flow.prepared.commit();
+                    closeSyncSheet();
+                    toast('New recovery key saved — the old one no longer works');
+                    return;
+                }
+                syncMsg('Turning on sync…');
+                try { await flow.prepared.commit(flow.uploadAll); } catch (err) {
+                    if (err.code === 'exists') { openSyncSheet('unlock', { mode: 'unlock', msg: 'Sync was just turned on from another device. Enter the passphrase chosen there.' }); return; }
+                    if (err.code === 'pro_required') { clearSecrets(); closeSyncSheet(); offerPro(); return; }
+                    throw err;
+                }
+                closeSyncSheet();
+                toast('Sync is on');
+                return;
+            }
+            if (step === 'unlock') {
+                if (Date.now() < flow.waitUntil) { syncMsg('Too many tries. Wait a moment, then try again.', true); return; }
+                const pass = $('sync-unlock-pass').value;
+                if (!pass) { $('sync-unlock-pass').focus(); return; }
+                next.disabled = true;
+                syncMsg('Unlocking…');
+                try { await sync.unlockWithPassphrase(pass, uploadAll()); } catch (err) {
+                    if (err.code === 'wrong_passphrase' && ++flow.fails >= 5) { flow.fails = 0; flow.waitUntil = Date.now() + 30000; }
+                    if (err.code === 'fresh') { openSyncSheet('fresh', { mode: 'unlock' }); return; }
+                    throw err;
+                }
+                flow.fails = 0;
+                closeSyncSheet();
+                toast('Sync is on');
+                return;
+            }
+            if (step === 'recover') {
+                next.disabled = true;
+                syncMsg('Checking…');
+                flow.uploadAll = uploadAll();
+                flow.handle = await sync.openWithRecovery($('sync-recovery-input').value);
+                openSyncSheet('newpass', { mode: 'recover' });
+                return;
+            }
+            if (step === 'newpass') {
+                const { problem, value } = newPassphrase('sync-new', 'sync-new2');
+                if (problem) { syncMsg(problem, true); return; }
+                next.disabled = true;
+                syncMsg('Saving…');
+                if (flow.mode === 'change') {
+                    await sync.changePassphrase({ current: $('sync-current').value }, value);
+                    closeSyncSheet();
+                    toast('Passphrase changed');
+                } else {
+                    const h = flow.handle;
+                    flow.handle = null;
+                    await sync.finishRecovery(h, value, flow.uploadAll);
+                    closeSyncSheet();
+                    toast('Sync is on — use your new passphrase from now on');
+                }
+                return;
+            }
+            if (step === 'current') {
+                next.disabled = true;
+                syncMsg('Preparing…');
+                flow.prepared = await sync.prepareNewRecovery($('sync-current2').value);
+                clearSecrets();
+                openSyncSheet('recovery', { mode: 'newkey', action: 'Save Key' });
+                $('sync-recovery').textContent = flow.prepared.recoveryKey;
+                reflectRecoveryReady();
+            }
+        } catch (err) {
+            if (err && err.code) { /* a known refusal */ } else console.error('ReVerb sync:', err && err.name);
+            if (err && err.code === 'fresh') { openSyncSheet('fresh', { mode: flow.mode }); return; }
+            syncMsg(syncError(err), true);
+            next.disabled = false;
+            if (step === 'recover') flow.handle = null;
+        }
+    });
+
+    // ---------- settings ----------
+    function fillSettings() {
+        const v = sync.view, a = readAuth();
+        const line = syncLine(v);
+        $('sync-set-status').textContent = line.text || 'Sync is on';
+        const usage = v.usage ? `${plural(v.usage.items, 'meeting')} in your synced copy · ` : '';
+        $('sync-set-detail').textContent = `${usage}${(a && a.email) || ''}`;
+    }
+    $('sync-settings').addEventListener('click', () => openSyncSheet('settings'));
+    $('sync-now').addEventListener('click', () => { sync.run(); });
+    $('sync-change').addEventListener('click', () => openSyncSheet('newpass', { mode: 'change', title: 'Change Passphrase' }));
+    $('sync-newkey').addEventListener('click', () => openSyncSheet('current', { mode: 'newkey' }));
+    async function downloadEverything(button) {
+        if (button) button.disabled = true;
+        try {
+            const meetings = await sync.everything();
+            const file = { app: 'ReVerb', kind: 'backup', v: 1, exportedAt: new Date().toISOString(), meetings };
+            downloadBlob(new Blob([JSON.stringify(file)], { type: 'application/json' }), `reverb-meetings-${fileStamp().slice(0, 10)}.json`);
+            toast(`Saved ${plural(meetings.length, 'meeting')}`);
+            return true;
+        } catch (err) { toast('Couldn’t download your synced meetings. Try again.'); return false; }
+        finally { if (button) button.disabled = false; }
+    }
+    $('sync-download').addEventListener('click', () => downloadEverything($('sync-download')));
+    $('sync-forget').addEventListener('click', () => showAlert({
+        title: 'Forget on This Device?',
+        message: 'Sync stops in this browser and its key is removed. Meetings saved here, and any in Recently Removed, stay. Your synced copy and other devices are unaffected.',
+        actions: [{ label: 'Cancel', style: 'cancel' }, { label: 'Forget', style: 'destructive', run: async () => { closeSyncSheet(); await forgetHere(); } }],
+    }));
+    $('sync-off').addEventListener('click', () => showAlert({
+        title: 'Delete From Server?',
+        message: 'This permanently deletes your synced meetings from our server and turns sync off on all your devices. Meetings saved in each browser, and in its Recently Removed, stay there. This can’t be undone.',
+        actions: [
+            { label: 'Download Everything First', style: 'default', run: () => downloadEverything() },
+            { label: 'Delete From Server', style: 'destructive', run: async () => {
+                try { await sync.deleteFromServer(); closeSyncSheet(); toast('Deleted from the server — sync is off'); } catch (err) { syncMsg(syncError(err), true); }
+            } },
+            { label: 'Cancel', style: 'cancel' },
+        ],
+    }));
+    $('sync-startover').addEventListener('click', () => showAlert({
+        title: 'Start Over?',
+        message: 'Makes a new key and passphrase, re-uploads the meetings from this browser, and locks every other device until you unlock it with the new passphrase. Use this if you lost a device or think someone knows your passphrase.',
+        actions: [
+            { label: 'Download Everything First', style: 'default', run: () => downloadEverything() },
+            { label: 'Start Over', style: 'destructive', run: async () => {
+                if (!freshSignIn()) { openSyncSheet('fresh', { mode: 'setup', msg: 'Starting over needs a fresh sign-in. Nothing has been changed yet.' }); return; }
+                working('Bringing everything up to date, then deleting the synced copy…');
+                try { await sync.startOver(); } catch (err) { openSyncSheet('settings', { msg: syncError(err), bad: true }); return; }
+                flow.keyId = null;   // a new synced copy: every meeting here is new to it
+                openSyncSheet('explain', { mode: 'setup' });
+            } },
+            { label: 'Cancel', style: 'cancel' },
+        ],
+    }));
+
+    // ---------- Recently Removed ----------
+    async function openRemoved() {
+        $('library-index').hidden = true;
+        $('library-meeting').hidden = true;
+        $('library-removed').hidden = false;
+        const list = $('rr-list');
+        list.replaceChildren();
+        const items = await sync.listRemoved();
+        for (const r of items) {
+            const li = el('li', 'library-item');
+            const info = el('div', '');
+            info.append(el('div', 'title', r.entry.recap.title), el('div', 'when', `${r.reason} · ${dayText(r.removedAt)}`));
+            const actions = el('div', 'actions');
+            const restore = el('button', '', 'Restore');
+            restore.type = 'button';
+            restore.addEventListener('click', async () => {
+                const done = await sync.restoreRemoved(r.localId);
+                if (done === 'ok') { toast('Restored to Past Meetings'); li.remove(); if (!list.childElementCount) openLibrary(); }
+                else if (done === 'too_old') toast(`Past Meetings keeps the ${LIBRARY_MAX} most recent, and this one is older than all of them. Delete one first to restore it.`);
+                else if (done === 'full') toast('Couldn’t restore it — this browser’s storage is full.');
+            });
+            actions.append(restore);
+            li.append(info, actions);
+            list.append(li);
+        }
+        if (!items.length) openLibrary();
+    }
+    $('rr-row').addEventListener('click', openRemoved);
+    $('rr-back').addEventListener('click', openLibrary);
+    $('rr-clear').addEventListener('click', () => showAlert({
+        title: 'Delete Now?',
+        message: 'These meetings are removed from this browser for good. Your synced copy and other devices are unaffected.',
+        actions: [{ label: 'Cancel', style: 'cancel' }, { label: 'Delete', style: 'destructive', run: async () => { await sync.deleteRemovedNow(); openLibrary(); } }],
+    }));
+
+    // ---------- rename a past meeting ----------
+    $('pm-rename-btn').addEventListener('click', () => {
+        if (!pastOpen) return;
+        $('pm-title').hidden = true;
+        $('pm-rename').hidden = false;
+        $('pm-rename-input').value = pastOpen.recap.title;
+        $('pm-rename-input').select();
+    });
+    const endRename = () => { $('pm-rename').hidden = true; $('pm-title').hidden = false; };
+    $('pm-rename-cancel').addEventListener('click', endRename);
+    $('pm-rename').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const title = $('pm-rename-input').value.trim().slice(0, 300);
+        if (!pastOpen || !title) { endRename(); return; }
+        const saved = readLibrary();
+        const entry = saved.find((x) => x.id === pastOpen.id);
+        if (entry && entry.recap.title !== title) {
+            entry.recap = { ...entry.recap, title };
+            bumpEdited(entry);
+            if (writeLibrary(saved)) { pastOpen = entry; if (sync) sync.poke(); }
+        }
+        $('pm-title').textContent = pastOpen.recap.title;
+        endRename();
     });
 
     // ---------- plan & hours ----------
@@ -6567,6 +7255,11 @@ if (m.type === 'close') {
             billing.me = me && me.enabled ? me : null;
         } catch (err) { /* keep what we had: the server checks every request anyway */ }
         reflectBilling();
+        // Sync is Pro only: redraw its row, and pick up straight away once Pro arrives.
+        if (sync) {
+            reflectSync();
+            if (billing.me && billing.me.plan === 'pro' && sync.view.status === 'pro_required') sync.run();
+        }
         return billing.me;
     }
 
