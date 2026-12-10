@@ -9,6 +9,8 @@ p { margin: 0 auto; max-width: 32rem; line-height: 1.6; color: rgba(255,255,255,
 .badge { display: inline-block; margin-bottom: 1rem; padding: .2rem .6rem; border: 1px solid rgba(255,200,80,.6); border-radius: 999px; color: #ffc850; font-size: .8rem; font-weight: 300; }
 button { margin-top: 1.5rem; padding: .7rem 1.4rem; border: 1px solid rgba(255,255,255,.5); border-radius: 999px; background: none; color: #fff; font: inherit; font-weight: 300; cursor: pointer; }
 button:hover, button:focus-visible { border-color: #fff; }
-footer { padding: 1.5rem 16px; text-align: center; font-size: .85rem; color: rgba(255,255,255,.5); }
+footer { padding: 1.5rem 16px 2rem; text-align: center; font-size: .8rem; line-height: 1.6; color: rgba(255,255,255,.5); }
+footer p { margin: 0 auto .35rem; max-width: 40rem; color: inherit; }
+footer .foot-links { font-size: .85rem; color: rgba(255,255,255,.75); }
 footer a { color: inherit; }
 [hidden] { display: none !important; }
