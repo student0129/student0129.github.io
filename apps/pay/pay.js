@@ -1,6 +1,7 @@
-// Promontory AI's shared payment page: the default payment link for every app on the Paddle
-// account. Paddle sends people here with ?_ptxn=<transaction> (an invoice, a payment request, a
-// "update your payment method" email); Paddle.js reads that and opens the checkout for it.
+// Promontory AI's shared payment page (apps.promontoryai.com/pay): the default payment link for
+// every app on the Paddle account. The apps send people here in a new tab with ?_ptxn=<transaction>
+// for a checkout their server made, and so do Paddle's emails (an invoice, a payment request, an
+// "update your payment method" email); Paddle.js reads it and opens the checkout.
 (function () {
     var cfg = document.currentScript.dataset;   // data-env, data-token
     var title = document.getElementById('title');
@@ -10,7 +11,7 @@
     function say(t, p, again) { title.textContent = t; text.textContent = p; retry.hidden = !again; }
 
     if (!txn) {
-        say('Nothing to pay here', 'This page opens payments sent to you by Promontory AI. Use the link from your invoice or email.');
+        say('Nothing to pay here', 'This page opens payments for Promontory AI’s products. Start from the billing page in the app, or use the link in your email.');
         return;
     }
     var s = document.createElement('script');
@@ -22,9 +23,9 @@
             token: cfg.token,
             eventCallback: function (e) {
                 if (e.name === 'checkout.loaded') say('Complete your payment', 'The secure checkout is open.');
-                if (e.name === 'checkout.completed') say('Payment received', 'Thank you. A receipt is on its way to your email, and you can close this page.');
+                if (e.name === 'checkout.completed') say('Payment received', 'Thank you. A receipt is on its way to your email. You can close this tab: the app updates by itself in a moment.');
                 if (e.name === 'checkout.closed' && title.textContent !== 'Payment received') say('Checkout closed', 'Nothing was charged.', true);
-                if (e.name === 'checkout.error') say('Something went wrong', 'The checkout couldn’t open this payment. Try again, or reply to the email it came in.', true);
+                if (e.name === 'checkout.error') say('Something went wrong', 'The checkout couldn’t open this payment. Try again, or start again from the app. Billing questions: accounts@promontoryai.com.', true);
             },
         });
         // Paddle.js opens the checkout for ?_ptxn on its own once initialised.
