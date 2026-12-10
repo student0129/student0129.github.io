@@ -850,9 +850,9 @@
             <span class="typing-text line1" id="line1">We design <a class="solutions" id="solutions" href="https://apps.promontoryai.com/" aria-label="intelligent solutions: see our products"><span class="prism"><span class="prism-size">intelligent solutions,</span><span class="drum" id="drum" aria-hidden="true">
                 <!-- One face per name. A new product is one more line here, linking to its section of the products page. -->
                 <span class="face front" data-href="https://apps.promontoryai.com/">intelligent solutions,</span>
-                <span class="face" data-href="https://apps.promontoryai.com/#centersync">CenterSync,</span>
-                <span class="face" data-href="https://apps.promontoryai.com/#off-script">Off-Script,</span>
-                <span class="face" data-href="https://apps.promontoryai.com/#reverb">ReVerb,</span>
+                <span class="face" data-href="https://apps.promontoryai.com/#centersync">CenterSync</span>
+                <span class="face" data-href="https://apps.promontoryai.com/#off-script">Off-Script</span>
+                <span class="face" data-href="https://apps.promontoryai.com/#reverb">ReVerb</span>
             </span></span></a>   </span>
             <span class="typing-text line2" id="line2" style="visibility: hidden;">so forward-thinking businesses flourish.   </span>
         </div>
@@ -941,31 +941,35 @@
 
     // The prism: faces set evenly around its axis. Once the tagline has typed it rolls forward through
     // the products for a few rounds and comes to rest on "intelligent solutions". A click opens the
-    // name facing the visitor; hovering holds it still.
+    // name facing the visitor; hovering holds it still. At rest it lies flat, as plain text exactly like
+    // the words around it, and it is 3D only while it turns.
     const PRISM_TURN = 800, PRISM_HOLD = 1400, PRISM_HOLD_HOME = 2800, PRISM_ROUNDS = 3;
     const prismLink = document.getElementById('solutions');
     const drum = document.getElementById('drum');
     const faces = Array.from(drum.querySelectorAll('.face'));
     const prismStep = 360 / faces.length;
     const prismRadius = (1.3 / 2) / Math.tan(Math.PI / faces.length); // in em; 1.3 is the line height
-    let prismAt = 0, prismAngle = 0, prismHeld = false;
-    faces.forEach((face, i) => { face.style.transform = `rotateX(${i * prismStep}deg) translateZ(${prismRadius}em)`; });
-    drum.style.transition = 'none'; // place it without animating
-    drum.style.transform = `translateZ(${-prismRadius}em) rotateX(0deg)`;
-    void drum.offsetWidth;
-    drum.style.transition = '';
+    let prismAt = 0, prismHeld = false;
+    function placePrism(solid, angle) {
+        drum.style.transition = 'none'; // set it up without animating
+        faces.forEach((face, i) => { face.style.transform = solid ? `rotateX(${i * prismStep}deg) translateZ(${prismRadius}em)` : ''; });
+        drum.style.transform = solid ? `translateZ(${-prismRadius}em) rotateX(${angle}deg)` : '';
+        void drum.offsetWidth;
+        drum.style.transition = '';
+    }
     if (canHover) {
         prismLink.addEventListener('mouseenter', () => { prismHeld = true; });
         prismLink.addEventListener('mouseleave', () => { prismHeld = false; });
     }
     function turnPrism() {
         const next = (prismAt + 1) % faces.length;
-        prismAngle -= prismStep;
-        drum.style.transform = `translateZ(${-prismRadius}em) rotateX(${prismAngle}deg)`;
+        placePrism(true, -prismAt * prismStep);   // the same picture as at rest, now in 3D
+        drum.style.transform = `translateZ(${-prismRadius}em) rotateX(${-(prismAt + 1) * prismStep}deg)`;
         faces[prismAt].classList.remove('front');
         faces[next].classList.add('front');
         prismLink.href = faces[next].dataset.href;
         prismAt = next;
+        setTimeout(() => placePrism(false), PRISM_TURN);
     }
     async function rollPrism() {
         if (faces.length < 2 || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
