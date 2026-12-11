@@ -31,9 +31,6 @@ a { color:inherit; }
 .chapters a { display:flex; gap:14px; padding:10px 0; text-decoration:none; color:var(--dim); border-top:1px solid var(--line); font-size:15px; }
 .chapters a .n { width:26px; }
 .chapters a.on, .chapters a:hover { color:#fff; }
-.side .nav { margin-top:auto; display:flex; flex-direction:column; gap:6px; font-size:13px; }
-.side .nav a { color:var(--dim); text-decoration:none; }
-.side .nav a:hover { color:#fff; }
 .kicker { font-size:12px; letter-spacing:.18em; text-transform:uppercase; color:var(--dim); margin:0 0 14px; }
 .main { min-width:0; }
 .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
@@ -74,16 +71,28 @@ a { color:inherit; }
 .foot-in p { margin:0 0 8px; max-width:60em; }
 .foot-brand { color:var(--ink); font-size:15px; }
 .foot-legal a { color:var(--ink); }
+/* Phones: one button whose label turns like the homepage prism through the products (built by the
+   script from the list above, so a new product needs no extra markup). The label lies flat at rest
+   and is 3D only while it turns. Without JavaScript the list of products shows instead. */
+.pick { display:none; border:1px solid var(--line); border-radius:999px; padding:7px 16px; font-size:13px; line-height:1.4; color:#fff; }
+.pick-prism { position:relative; display:inline-grid; perspective:5em; clip-path:inset(-.9em -.4em); }
+.pick-size { grid-area:1/1; visibility:hidden; white-space:nowrap; }
+.pick-drum { position:absolute; top:0; left:0; width:100%; height:1.4em; transform-style:preserve-3d; transition:transform .8s cubic-bezier(.65,0,.35,1); }
+.pick-face { position:absolute; top:0; left:0; right:0; height:1.4em; white-space:nowrap; -webkit-backface-visibility:hidden; backface-visibility:hidden; opacity:0; transition:opacity .45s ease-in; }
+.pick-face.front { opacity:1; transition:opacity .8s ease-out; }
+.pick .n, .pick-size .n { color:var(--dim); margin-right:12px; }
+@media (prefers-reduced-motion: reduce) { .pick-drum, .pick-face { transition:none; } }
 a { text-decoration:none; } /* no underlines anywhere on this page; links show the pointer */
 @media (max-width: 900px) {
   .layout { grid-template-columns:1fr; }
   .side { position:static; height:auto; flex-direction:row; flex-wrap:wrap; align-items:center; gap:10px 16px; padding:14px 16px; border-right:0; border-bottom:1px solid var(--line); background:rgba(5,5,5,.92); backdrop-filter:blur(8px); }
   .side .kicker { display:none; }
   .side > nav { min-width:0; width:100%; }  /* never wider than the screen, however many products */
+  .side.has-pick > nav { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; } /* still read by screen readers */
+  .side.has-pick .pick { display:inline-block; }
   .chapters { flex-direction:row; flex-wrap:wrap; gap:8px; width:100%; }
   .chapters a { border:1px solid var(--line); border-radius:999px; padding:6px 12px; white-space:nowrap; font-size:13px; }
   .chapters a .n { width:auto; }
-  .side .nav { margin:0; flex-direction:row; flex-wrap:wrap; gap:4px 14px; width:100%; }
   .cols { grid-template-columns:1fr; gap:32px; }
   .post { scroll-margin-top:120px; }
 }
@@ -96,7 +105,6 @@ a { text-decoration:none; } /* no underlines anywhere on this page; links show t
     <a class="brand" href="/">Promontory AI</a>
     <p class="kicker">Products</p>
     <nav aria-label="Products"><ol class="chapters"><li><a href="#centersync" data-ch="centersync"><span class="n" aria-hidden="true"></span>CenterSync</a></li><li><a href="#off-script" data-ch="off-script"><span class="n" aria-hidden="true"></span>Off-Script</a></li><li><a href="#reverb" data-ch="reverb"><span class="n" aria-hidden="true"></span>ReVerb</a></li><li><a href="#the-signal" data-ch="the-signal"><span class="n" aria-hidden="true"></span>The Signal</a></li></ol></nav>
-    <nav class="nav" aria-label="Main"><a href="/terms/">Terms</a><a href="/refunds/">Refunds</a><a href="/privacy/">Privacy</a><a href="mailto:ask@promontoryai.com">Contact</a></nav>
   </header>
   <div class="main">
     <section class="opening">
@@ -203,6 +211,55 @@ a { text-decoration:none; } /* no underlines anywhere on this page; links show t
   </div>
 </div>
 <script>
+// Phones: the product list becomes one button that turns through the products, three rounds, then
+// rests on the first. Tapping it opens the product facing the reader.
+(function () {
+  var side = document.querySelector('.side');
+  var links = Array.prototype.slice.call(document.querySelectorAll('.chapters a'));
+  if (!side || links.length < 2) return;
+  var TURN = 800, HOLD = 1400, ROUNDS = 3, N = links.length, STEP = 360 / N;
+  var R = (1.4 / 2) / Math.tan(Math.PI / N); // radius in em; 1.4 is the line height
+  var label = function (a, i) { return '<span class="n">' + String(i + 1).padStart(2, '0') + '</span>' + a.textContent.trim(); };
+  var pick = document.createElement('a');
+  pick.className = 'pick';
+  pick.innerHTML = '<span class="pick-prism">'
+    + links.map(function (a, i) { return '<span class="pick-size" aria-hidden="true">' + label(a, i) + '</span>'; }).join('')
+    + '<span class="pick-drum" aria-hidden="true">'
+    + links.map(function (a, i) { return '<span class="pick-face' + (i ? '' : ' front') + '">' + label(a, i) + '</span>'; }).join('')
+    + '</span></span>';
+  side.appendChild(pick);
+  side.classList.add('has-pick');
+  var drum = pick.querySelector('.pick-drum'), faces = drum.children, at = 0;
+  function show(i) {
+    pick.href = links[i].getAttribute('href');
+    pick.setAttribute('aria-label', 'Go to ' + links[i].textContent.trim());
+  }
+  function place(solid, angle) {
+    drum.style.transition = 'none';
+    Array.prototype.forEach.call(faces, function (f, i) { f.style.transform = solid ? 'rotateX(' + (i * STEP) + 'deg) translateZ(' + R + 'em)' : ''; });
+    drum.style.transform = solid ? 'translateZ(' + (-R) + 'em) rotateX(' + angle + 'deg)' : '';
+    void drum.offsetWidth;
+    drum.style.transition = '';
+  }
+  function turn() {
+    var next = (at + 1) % N;
+    place(true, -at * STEP);
+    drum.style.transform = 'translateZ(' + (-R) + 'em) rotateX(' + (-(at + 1) * STEP) + 'deg)';
+    faces[at].classList.remove('front');
+    faces[next].classList.add('front');
+    show(next);
+    at = next;
+    setTimeout(function () { place(false); }, TURN);
+  }
+  show(0);
+  if (!matchMedia('(max-width: 900px)').matches || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  var turns = 0;
+  setTimeout(function step() {
+    turn(); turns++;
+    if (turns < ROUNDS * N) setTimeout(step, TURN + HOLD);
+  }, 1200 + HOLD);
+})();
+
 // Highlight the chapter being read. Without JavaScript the index still links.
 (function () {
   var links = document.querySelectorAll('.chapters a');
