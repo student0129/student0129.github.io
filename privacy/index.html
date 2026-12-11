@@ -341,7 +341,7 @@
         <ul>
             <li>You sign in with an email address and password, through Google Firebase Authentication. We keep your email address, the display name you choose, which is shown publicly on your comments and on links you share, and your preferences, so they follow you to your other devices. If you used The Signal before signing up, what was kept under your anonymous ID moves to your account.</li>
             <li>What you add is kept with your account: saved stories, which only you see; likes; comments, which are public, with your display name; links you suggest; reports; and your thumbs up or down on deep dives, kept for 12 months.</li>
-            <li>The morning brief and the weekly digest are emailed to you only if you turn them on. Reminders after a long time away can be turned off in Settings. These emails, and sign-in emails such as password resets, are sent through Proton’s mail service. Every newsletter has an unsubscribe link.</li>
+            <li>The morning brief and the weekly digest are emailed to you only if you turn them on. Reminders after a long time away can be turned off in Settings. These emails, and sign-in emails such as password resets, are sent by our email delivery provider. Every newsletter has an unsubscribe link.</li>
         </ul>
         <h3>C. Ask The Signal</h3>
         <ul>
@@ -362,15 +362,14 @@
         </ul>
         <h3>E. Who else handles it</h3>
         <ul>
-            <li><strong>Render</strong>: hosts the site and our servers.</li>
-            <li><strong>Google Firebase</strong>: sign-in, database, file storage and App Check.</li>
-            <li><strong>Google reCAPTCHA</strong>: keeps bots out, through App Check.</li>
-            <li><strong>Google Gemini</strong>: summaries, Find and Ask The Signal.</li>
-            <li><strong>Anthropic Claude</strong>: checks facts in article content. None of your data is sent to it.</li>
-            <li><strong>Proton</strong>: delivers our emails.</li>
-            <li><strong>Umami</strong>: counts visits to the podcast page; we host it ourselves, so its data stays with us.</li>
+            <li><strong>Hosting:</strong> Render.</li>
+            <li><strong>Database, sign-in and file storage:</strong> Google Firebase, including App Check.</li>
+            <li><strong>Email delivery:</strong> our email delivery provider, for the briefs, digests and account emails.</li>
+            <li><strong>Bot protection:</strong> Google reCAPTCHA, which may set its own cookie.</li>
+            <li><strong>AI:</strong> Google Gemini for summaries, Find and Ask The Signal; Anthropic Claude to check facts in article content only, never what you type.</li>
         </ul>
-        <p>Some of these providers process data in the United States. Where the law requires it, those transfers are covered by the providers’ data processing terms, including the European Commission’s Standard Contractual Clauses (section 5).</p>
+        <p>Some of these providers are in the United States. Where the law requires it, those transfers are covered by the providers’ data processing terms, including the European Commission’s Standard Contractual Clauses (section 5). For the full list of providers by name, email thesignal@promontoryai.com.</p>
+
         <h3>F. Deleting your data</h3>
         <ul>
             <li>In Settings › Privacy, “Clear my activity data” deletes your saved stories, likes, comments, Ask history, the accuracy checks kept with your account, your reading and activity records, and your preferences. Your account stays.</li>
