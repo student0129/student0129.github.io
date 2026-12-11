@@ -78,7 +78,8 @@ a { color:inherit; }
   .layout { grid-template-columns:1fr; }
   .side { position:static; height:auto; flex-direction:row; flex-wrap:wrap; align-items:center; gap:10px 16px; padding:14px 16px; border-right:0; border-bottom:1px solid var(--line); background:rgba(5,5,5,.92); backdrop-filter:blur(8px); }
   .side .kicker { display:none; }
-  .chapters { flex-direction:row; gap:8px; overflow-x:auto; width:100%; }
+  .side > nav { min-width:0; width:100%; }  /* never wider than the screen, however many products */
+  .chapters { flex-direction:row; flex-wrap:wrap; gap:8px; width:100%; }
   .chapters a { border:1px solid var(--line); border-radius:999px; padding:6px 12px; white-space:nowrap; font-size:13px; }
   .chapters a .n { width:auto; }
   .side .nav { margin:0; flex-direction:row; flex-wrap:wrap; gap:4px 14px; width:100%; }
