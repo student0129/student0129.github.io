@@ -345,32 +345,39 @@
         </ul>
         <h3>C. Ask The Signal</h3>
         <ul>
-            <li>Ask The Signal is available with a verified account. Your question, the last few turns of the conversation, your lens and the stories you opened recently are sent through our server to Google’s Gemini API to find relevant stories and write the answer. It may use Google Search, in which case your question is part of the search.</li>
-            <li>Your conversations are saved to your account so you can return to them. Each question and answer is also kept in a safety log, with your account ID, so our editors can check answers for accuracy and misuse. If you rate an answer, the question is kept with your rating.</li>
-            <li>Google processes this data under its API terms, which govern how it handles and retains it.</li>
+            <li>Ask The Signal is available with a verified account. Your question, the last few turns of the conversation, your lens and the stories you opened recently are sent through our server to Google’s Gemini API to find relevant stories and write the answer. It may use Google Search, in which case your question is part of the search. Our server logs record how long your question is, not what it says.</li>
+            <li>Your conversations are saved to your History so you can return to them, until you delete them or your account. If you chose “Accept all”, the topics of your conversations, never their wording, also help our editors see what readers ask about and choose the suggested questions.</li>
+            <li>Each answer is checked for accuracy and misuse, and the check is kept for 90 days. With “Accept all”, it is kept with your account ID, question and answer. With “Essential only”, it has no account ID, and keeps the question and answer only if the answer was flagged for an editor to review.</li>
+            <li>If you rate an answer, your rating is kept for 12 months with your account, your lens and the links you were shown. With “Accept all”, your question is kept with it.</li>
+            <li>Daily counts of how many questions you asked and deep dives you opened, used for the daily limits, are kept for 30 days.</li>
+            <li>Google processes what is sent to Gemini under its API terms, which govern how it handles and retains it.</li>
         </ul>
         <h3>D. Usage analytics, only with your OK</h3>
         <ul>
             <li>If you choose “Accept all”, The Signal counts visits and feature use. It adds to an anonymous daily count of visits; your IP address is used only for a moment, to prevent abuse, and is not stored. It counts what you open and use under your random ID. If you are signed in, it also keeps a daily record of how many stories, sources, saves, questions and listens you had, stored with your account and email address and kept for about 18 months. “Essential only” turns all of this off, and you can change your choice at any time in Settings › Privacy.</li>
-            <li>The app has no advertising and no third-party analytics. The podcast’s web page may count visits with Umami, a cookieless analytics tool.</li>
+            <li>The app has no advertising and no third-party analytics. The podcast’s web page counts visits with Umami, the cookieless analytics tool we host ourselves (section 7).</li>
             <li>Google reCAPTCHA, through Firebase App Check, runs on every visit to keep bots out, and Google may set its own cookie for it.</li>
             <li>When a podcast app downloads an episode, we count downloads by app and by country. To count each listener once a day, we store a scrambled code made from the IP address and the app’s name, using a key that changes every day; we do not store the IP address.</li>
             <li>If the app hits an error, it sends us the error message, the page and your browser type, without your identity. We keep these for 30 days.</li>
         </ul>
         <h3>E. Who else handles it</h3>
         <ul>
-            <li>Google: Firebase Authentication, database and file storage; App Check with reCAPTCHA; the Gemini API.</li>
-            <li>Render, which hosts the site and our servers.</li>
-            <li>Proton, which sends our emails.</li>
-            <li>We use Anthropic’s Claude to check facts in articles. None of your data is sent to it.</li>
+            <li><strong>Render</strong>: hosts the site and our servers.</li>
+            <li><strong>Google Firebase</strong>: sign-in, database, file storage and App Check.</li>
+            <li><strong>Google reCAPTCHA</strong>: keeps bots out, through App Check.</li>
+            <li><strong>Google Gemini</strong>: summaries, Find and Ask The Signal.</li>
+            <li><strong>Anthropic Claude</strong>: checks facts in article content. None of your data is sent to it.</li>
+            <li><strong>Proton</strong>: delivers our emails.</li>
+            <li><strong>Umami</strong>: counts visits to the podcast page; we host it ourselves, so its data stays with us.</li>
         </ul>
+        <p>Some of these providers process data in the United States. Where the law requires it, those transfers are covered by the providers’ data processing terms, including the European Commission’s Standard Contractual Clauses (section 5).</p>
         <h3>F. Deleting your data</h3>
         <ul>
-            <li>In Settings › Privacy, “Clear my activity data” deletes your saved stories, likes, comments, Ask history and safety-log entries, your reading and activity records, and your preferences. Your account stays.</li>
+            <li>In Settings › Privacy, “Clear my activity data” deletes your saved stories, likes, comments, Ask history, the accuracy checks kept with your account, your reading and activity records, and your preferences. Your account stays.</li>
             <li>“Delete Account Permanently”, in Settings › Account, does the same and also deletes your sign-in and your email settings.</li>
-            <li>Kept after deletion: reports you made, as moderation records; a record of which emails were sent to your account ID; and our administrators’ audit log.</li>
-            <li>If you used The Signal without an account and want what we kept under your anonymous ID deleted, email privacy@promontoryai.com. Clearing The Signal’s site data in your browser removes everything stored there, including the anonymous ID.</li>
-            <li>Unless a shorter period is stated above, we keep what is described here until you clear it or delete your account.</li>
+            <li>Kept after deletion: reports you filed, as moderation records; records of emails we sent you, holding only your account ID, the status and the time; and our administrators’ audit log.</li>
+            <li>If you used The Signal without an account, email privacy@promontoryai.com to have what we kept under your anonymous ID deleted. Clearing The Signal’s site data in your browser removes everything stored there, including the anonymous ID.</li>
+            <li>Unless a period is stated above, we keep what is described here until you clear it or delete your account.</li>
         </ul>
 
         <h2>11. Data Retention</h2>
