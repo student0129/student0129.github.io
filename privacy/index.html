@@ -198,9 +198,9 @@
     
     <div class="content">
         <h1>Privacy Policy</h1>
-        <div class="effective-date"><strong>Effective Date:</strong> January 2023 · <strong>Last updated:</strong> December 10, 2026</div>
+        <div class="effective-date"><strong>Effective Date:</strong> January 2023 · <strong>Last updated:</strong> December 11, 2026</div>
 
-        <p>Promontory AI, LLC ("we," "our," or "us") respects your privacy and is committed to protecting the personal information you share with us. This Privacy Policy explains how we collect, use, disclose, and safeguard your information when you visit our website (promontoryai.com) or engage with our services. Sections 8 and 9 explain how our apps, ReVerb and Transltr, handle what you say and share. Clarity, our iPhone app, has <a href="/clarity/privacy.html">its own privacy policy</a>. <a href="https://centersync.promontoryai.com/privacy">CenterSync</a> and <a href="https://off-script.promontoryai.com/privacy">Off-Script</a> also have their own privacy policies, which apply to those products. Payments for every product we sell are handled by Paddle.com, our online reseller and merchant of record; see <a href="/products/">our products page</a> for what each one costs. We aim to comply with applicable privacy regulations including the General Data Protection Regulation (GDPR), the California Consumer Privacy Act (CCPA/CPRA), and other relevant laws.</p>
+        <p>Promontory AI, LLC ("we," "our," or "us") respects your privacy and is committed to protecting the personal information you share with us. This Privacy Policy explains how we collect, use, disclose, and safeguard your information when you visit our website (promontoryai.com) or engage with our services. Sections 8, 9 and 10 explain how our apps, ReVerb, Transltr and The Signal, handle what you say and share. Clarity, our iPhone app, has <a href="/clarity/privacy.html">its own privacy policy</a>. <a href="https://centersync.promontoryai.com/privacy">CenterSync</a> and <a href="https://off-script.promontoryai.com/privacy">Off-Script</a> also have their own privacy policies, which apply to those products. Payments for every product we sell are handled by Paddle.com, our online reseller and merchant of record; see <a href="https://apps.promontoryai.com/">our products page</a> for what each one costs. We aim to comply with applicable privacy regulations including the General Data Protection Regulation (GDPR), the California Consumer Privacy Act (CCPA/CPRA), and other relevant laws.</p>
 
         <h2>1. Information We Collect</h2>
         <h3>A. Information You Provide</h3>
@@ -329,19 +329,70 @@
         <h3>D. Your responsibility to others</h3>
         <p>Before using Transltr, tell the people whose speech it will translate and obtain any consent the law requires to record or transcribe a conversation where you and they are located.</p>
 
-        <h2>10. Data Retention</h2>
+        <h2 id="the-signal">10. The Signal (AI News)</h2>
+        <p>The Signal, at signal.promontoryai.com, is our free AI news reader. This section is the full account of what it keeps and where it goes; it takes precedence over the shorter statement inside the app.</p>
+        <h3>A. Without an account</h3>
+        <ul>
+            <li>Your settings (lens, topics, theme, listening speed), the stories you hid or disliked, and the last 20 stories you opened are saved in your browser’s local storage.</li>
+            <li>The first time you do something that needs our server, such as opening a deep dive, saving, liking, reporting or listening, Google Firebase Authentication gives your browser a random anonymous ID. Under that ID we keep which stories you opened, saved, hid or disliked, so your front page can follow what you read. It is not linked to your name or email address.</li>
+            <li>What you type into Find is sent through our server to Google’s Gemini API to find matching stories. It is not stored.</li>
+        </ul>
+        <h3>B. With an account</h3>
+        <ul>
+            <li>You sign in with an email address and password, through Google Firebase Authentication. We keep your email address, the display name you choose, which is shown publicly on your comments and on links you share, and your preferences, so they follow you to your other devices. If you used The Signal before signing up, what was kept under your anonymous ID moves to your account.</li>
+            <li>What you add is kept with your account: saved stories, which only you see; likes; comments, which are public, with your display name; links you suggest; reports; and feedback on deep dives, which is stored with your email address.</li>
+            <li>The morning brief and the weekly digest are emailed to you only if you turn them on. Reminders after a long time away can be turned off in Settings. These emails, and sign-in emails such as password resets, are sent through Proton’s mail service. Every newsletter has an unsubscribe link.</li>
+        </ul>
+        <h3>C. Ask The Signal</h3>
+        <ul>
+            <li>Ask The Signal is available with a verified account. Your question, the last few turns of the conversation, your lens and the stories you opened recently are sent through our server to Google’s Gemini API to find relevant stories and write the answer. It may use Google Search, in which case your question is part of the search. Our server logs record how long your question is, not what it says.</li>
+            <li>Your conversations are saved to your History so you can return to them, until you delete them or your account. If you chose “Accept all”, the topics of your conversations, never their wording, also help our editors see what readers ask about and choose the suggested questions.</li>
+            <li>Each answer is checked for accuracy and misuse, and the check is kept for 90 days. With “Accept all”, it is kept with your account ID, question and answer. With “Essential only”, it has no account ID, and keeps the question and answer only if the answer was flagged for an editor to review.</li>
+            <li>If you rate an answer, your rating is kept for 12 months with your account, your lens and the links you were shown. With “Accept all”, your question is kept with it.</li>
+            <li>Daily counts of how many questions you asked and deep dives you opened, used for the daily limits, are kept for 30 days.</li>
+            <li>Google processes what is sent to Gemini under its API terms, which govern how it handles and retains it.</li>
+        </ul>
+        <h3>D. Usage analytics, only with your OK</h3>
+        <ul>
+            <li>If you choose “Accept all”, The Signal counts visits and feature use. It adds to an anonymous daily count of visits; your IP address is used only for a moment, to prevent abuse, and is not stored. It counts what you open and use under your random ID. If you are signed in, it also keeps a daily record of how many stories, sources, saves, questions and listens you had, stored with your account and email address and kept for about 18 months. “Essential only” turns all of this off, and you can change your choice at any time in Settings › Privacy.</li>
+            <li>The app has no advertising and no third-party analytics. The podcast’s web page counts visits with Umami, the cookieless analytics tool we host ourselves (section 7).</li>
+            <li>Google reCAPTCHA, through Firebase App Check, runs on every visit to keep bots out, and Google may set its own cookie for it.</li>
+            <li>When a podcast app downloads an episode, we count downloads by app and by country. To count each listener once a day, we store a scrambled code made from the IP address and the app’s name, using a key that changes every day; we do not store the IP address.</li>
+            <li>If the app hits an error, it sends us the error message, the page and your browser type, without your identity. We keep these for 30 days.</li>
+        </ul>
+        <h3>E. Who else handles it</h3>
+        <ul>
+            <li><strong>Render</strong>: hosts the site and our servers.</li>
+            <li><strong>Google Firebase</strong>: sign-in, database, file storage and App Check.</li>
+            <li><strong>Google reCAPTCHA</strong>: keeps bots out, through App Check.</li>
+            <li><strong>Google Gemini</strong>: summaries, Find and Ask The Signal.</li>
+            <li><strong>Anthropic Claude</strong>: checks facts in article content. None of your data is sent to it.</li>
+            <li><strong>Proton</strong>: delivers our emails.</li>
+            <li><strong>Umami</strong>: counts visits to the podcast page; we host it ourselves, so its data stays with us.</li>
+        </ul>
+        <p>Some of these providers process data in the United States. Where the law requires it, those transfers are covered by the providers’ data processing terms, including the European Commission’s Standard Contractual Clauses (section 5).</p>
+        <h3>F. Deleting your data</h3>
+        <ul>
+            <li>In Settings › Privacy, “Clear my activity data” deletes your saved stories, likes, comments, Ask history, the accuracy checks kept with your account, your reading and activity records, and your preferences. Your account stays.</li>
+            <li>“Delete Account Permanently”, in Settings › Account, does the same and also deletes your sign-in and your email settings.</li>
+            <li>Kept after deletion: reports you filed, as moderation records; records of emails we sent you, holding only your account ID, the status and the time; and our administrators’ audit log.</li>
+            <li>If you used The Signal without an account, email privacy@promontoryai.com to have what we kept under your anonymous ID deleted. Clearing The Signal’s site data in your browser removes everything stored there, including the anonymous ID.</li>
+            <li>Unless a period is stated above, we keep what is described here until you clear it or delete your account.</li>
+        </ul>
+
+        <h2>11. Data Retention</h2>
         <p>We retain personal data only for as long as necessary to fulfill the purposes outlined in this policy, including legal and contractual obligations, or until a deletion request is received and processed in accordance with law.</p>
 
-        <h2>11. Security</h2>
+        <h2>12. Security</h2>
         <p>We implement industry-standard administrative, technical, and organizational safeguards to protect your personal information from unauthorized access, disclosure, or misuse.</p>
 
-        <h2>12. Children's Privacy</h2>
+        <h2>13. Children's Privacy</h2>
         <p>Our website and services are not directed at children under 16. We do not knowingly collect data from children without parental consent.</p>
 
-        <h2>13. Changes to This Policy</h2>
+        <h2>14. Changes to This Policy</h2>
         <p>We may update this policy to reflect changes in our practices, technologies, or legal requirements. We will post the revised version with an updated effective date. Material changes will be communicated clearly.</p>
 
-        <h2>14. Contact Us</h2>
+        <h2>15. Contact Us</h2>
         <p>Privacy Team at Promontory AI<br>Email: privacy@promontoryai.com</p>
     </div>
     
