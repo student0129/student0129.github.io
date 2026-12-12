@@ -1938,6 +1938,7 @@
         slot.finished = false;
         slot.entry = null;
         slot.sourcesEl = null;
+        slot.searchEl = null;
         const { hold, card, ...meta } = slot.meta;
         return {
             utterance: job.utterance, context: job.context, types: job.types,
@@ -1977,7 +1978,7 @@
     }
 
     // One utterance can now raise two cards, each streamed on the same response. A slot is one
-    // of them: { meta, card, entry, sourcesEl, label, finished }.
+    // of them: { meta, card, entry, sourcesEl, searchEl, label, finished }.
     function showSlot(job, slot, meta) {
         slot.meta = meta;
         // A request and its acceptance are one commitment: the second updates the card the
@@ -2009,6 +2010,7 @@
         // sends no answer and there is nothing to stream into.
         slot.entry = refs.gist ? { ...refs, card: slot.card, type: meta.type, text: '', hasSources: false } : null;
         slot.sourcesEl = refs.sources;
+        slot.searchEl = refs.search;
         if (!slot.counted) { slot.counted = true; bumpStat('cards', meta.type); }
         if (!slot.label) slot.label = rememberAnswered(meta);
         if (!slot.entry) finishSlot(slot);
@@ -2174,6 +2176,7 @@
                         if (!slot.sourcesEl) continue;
                         renderSources(slot.sourcesEl, data.sources || []);
                         if (slot.entry && data.sources && data.sources.length) { slot.entry.hasSources = true; markAnswerDirty(slot.entry); }
+                        if (data.search) renderSearchSuggestions(slot.searchEl, data.search.renderedContent);
                     } else if (event === 'end') {
                         finishSlot(slotAt(data));
                     } else if (event === 'done') {
@@ -4756,6 +4759,7 @@
                         <div class="reverb-sources mt-3 flex flex-wrap gap-2"></div>
                     </div>
                 </div>
+                <div class="card-search" hidden></div>
                 <div class="card-foot">
                     <button type="button" class="card-more-toggle" aria-expanded="false" hidden>More</button>
                     ${foot}
@@ -4767,6 +4771,7 @@
             toggle: card.querySelector('.card-more-toggle'),
             verdictEl: card.querySelector('.card-verdict'),
             sources: card.querySelector('.reverb-sources'),
+            search: card.querySelector('.card-search'),
         };
     }
 
@@ -4937,6 +4942,37 @@
             a.textContent = `${i + 1}. ${s.title || s.uri}`;
             el2.appendChild(a);
         });
+    }
+
+    // Google's Search Suggestions for an answer grounded by Google Search. Google's terms for
+    // grounding ask that they be shown with the answer, as Google renders them, unchanged; and they
+    // may not be stored, so they live only on this card, on this screen (cards aren't saved, and
+    // nothing here goes into a saved meeting or sync). They are Google's HTML and CSS, so they go in
+    // a sandboxed frame: nothing in it can run a script or reach this page. allow-same-origin only
+    // lets this page measure the frame to fit it (with scripts off it gives the frame nothing), and
+    // links open in a new tab, so a tap mid-meeting doesn't navigate away from ReVerb.
+    function renderSearchSuggestions(host, renderedContent) {
+        if (!host || typeof renderedContent !== 'string' || !renderedContent.trim()) return;
+        const frame = document.createElement('iframe');
+        frame.setAttribute('sandbox', 'allow-same-origin allow-popups allow-popups-to-escape-sandbox');
+        frame.setAttribute('referrerpolicy', 'no-referrer');
+        frame.title = 'Related Google searches';
+        frame.srcdoc = '<!DOCTYPE html><html><head><meta charset="utf-8">'
+            + '<meta name="color-scheme" content="light dark"><meta name="referrer" content="no-referrer">'
+            + '<base target="_blank"><style>html, body { margin: 0; padding: 0; background: transparent; } body { display: flow-root; }</style>'
+            + '</head><body>' + renderedContent + '</body></html>';
+        const fit = () => {
+            try {
+                const body = frame.contentDocument && frame.contentDocument.body;
+                if (body) frame.style.height = `${Math.ceil(body.getBoundingClientRect().height)}px`;
+            } catch (e) { /* not measurable: keeps its default height */ }
+        };
+        frame.addEventListener('load', () => {
+            fit();
+            try { new ResizeObserver(fit).observe(frame.contentDocument.body); } catch (e) { /* fit once */ }
+        });
+        host.replaceChildren(frame);
+        host.hidden = false;
     }
 
     function removeCard(card) {
