@@ -325,7 +325,22 @@
 
         <footer class="text-center text-xs text-gray-600 mt-4 px-4">
             Press <kbd class="text-gray-400">Space</kbd> to start or stop. Translations and the translated voice are AI-generated and may contain mistakes.
+            <span class="block mt-1"><a href="https://apps.promontoryai.com/terms/#transltr" class="hover:text-gray-400">Terms</a> · <a href="https://promontoryai.com/privacy/" class="hover:text-gray-400">Privacy</a></span>
         </footer>
+
+        <!-- First use: agree to the terms, and to telling the people being translated. -->
+        <dialog id="consent-dialog" class="bg-[#16161a] text-gray-200 rounded-2xl p-6 max-w-md w-[calc(100%-32px)] backdrop:bg-black/70">
+            <form method="dialog" id="consent-form" class="space-y-4">
+                <h2 class="text-lg font-semibold text-white">Before you start</h2>
+                <label class="flex gap-3 text-sm leading-snug"><input type="checkbox" id="consent-terms" class="mt-1 shrink-0"><span>I agree to the <a href="https://apps.promontoryai.com/terms/#transltr" target="_blank" rel="noopener" class="underline">Terms of Service</a> and <a href="https://promontoryai.com/privacy/" target="_blank" rel="noopener" class="underline">Privacy Policy</a>.</span></label>
+                <label class="flex gap-3 text-sm leading-snug"><input type="checkbox" id="consent-people" class="mt-1 shrink-0"><span>I’ll tell the people whose speech is translated, and get any consent the law requires where we are.</span></label>
+                <p class="text-xs text-gray-500">Translations are AI-generated and can be wrong. For medical, legal or safety matters, use a qualified interpreter.</p>
+                <div class="flex justify-end gap-3 pt-1">
+                    <button type="button" id="consent-cancel" class="px-4 py-2 rounded-xl text-gray-400 hover:text-white">Cancel</button>
+                    <button type="submit" id="consent-ok" disabled class="px-4 py-2 rounded-xl bg-white text-black font-medium disabled:opacity-40">Continue</button>
+                </div>
+            </form>
+        </dialog>
     </div>
 
     <script>
@@ -2600,12 +2615,43 @@
             if (session.active && inputMode === 'mic') scheduleReopen();   // noise reduction is set per session
         });
 
-        els.toggle.addEventListener('click', () => (session.active ? stop() : start()));
+        // First use asks for agreement to the terms and to telling the people
+        // being translated (and again if the terms version changes). Kept in
+        // this browser only.
+        const CONSENT_VERSION = '2026-12-12';
+        const CONSENT_KEY = 'transltr-consent';
+        function hasConsent() {
+            try { return JSON.parse(localStorage.getItem(CONSENT_KEY) || 'null')?.version === CONSENT_VERSION; } catch { return false; }
+        }
+        function ensureConsent() {
+            if (hasConsent()) return Promise.resolve(true);
+            const dlg = document.getElementById('consent-dialog');
+            const terms = document.getElementById('consent-terms');
+            const people = document.getElementById('consent-people');
+            const ok = document.getElementById('consent-ok');
+            const sync = () => { ok.disabled = !(terms.checked && people.checked); };
+            terms.onchange = people.onchange = sync;
+            sync();
+            return new Promise((resolve) => {
+                document.getElementById('consent-cancel').onclick = () => { dlg.close(); resolve(false); };
+                document.getElementById('consent-form').onsubmit = () => {
+                    try { localStorage.setItem(CONSENT_KEY, JSON.stringify({ version: CONSENT_VERSION, at: Date.now() })); } catch { /* private mode: ask again next time */ }
+                    resolve(true);
+                };
+                dlg.oncancel = () => resolve(false);
+                dlg.showModal();
+            });
+        }
+        async function startWithConsent() {
+            if (await ensureConsent()) start();
+        }
+
+        els.toggle.addEventListener('click', () => (session.active ? stop() : startWithConsent()));
         document.addEventListener('keydown', (e) => {
             if (e.code !== 'Space' || e.repeat || e.altKey || e.ctrlKey || e.metaKey || document.querySelector('dialog[open]')) return;
             if (e.target.closest('input, select, textarea, button, summary, [contenteditable]')) return;
             e.preventDefault();
-            session.active ? stop() : start();
+            session.active ? stop() : startWithConsent();
         });
 
         document.addEventListener('visibilitychange', () => {
