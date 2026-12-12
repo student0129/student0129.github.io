@@ -10,8 +10,8 @@
         object-src 'none';
         form-action 'none';
         script-src 'self' https://view.promontoryai.com;
-        style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
-        font-src 'self' https://fonts.gstatic.com;
+        style-src 'self' 'unsafe-inline';
+        font-src 'self';
         img-src 'self' data:;
         connect-src 'self' https://view.promontoryai.com;
     ">
@@ -22,9 +22,8 @@
     <title>Meeting recap — ReVerb</title>
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2300685B' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z'/%3E%3Cpath d='M19 10v2a7 7 0 0 1-14 0v-2M12 19v4M8 23h8'/%3E%3C/svg%3E">
     <script src="../site.js"></script>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&display=swap" rel="stylesheet">
+    <!-- Inter, served from this site (reverb/fonts), not Google Fonts. -->
+    <link rel="stylesheet" href="../fonts/fonts.css">
     <style>
         :root { color-scheme: light dark; --green: #00685B; --ink: #1d1d1f; --ink-2: #424245; --muted: #6e6e73; --line: #e5e5ea; --page: #f5f5f7; --paper: #ffffff; --wash: rgba(0,104,91,.06); --indigo: #4f46e5; }
         @media (prefers-color-scheme: dark) {
@@ -60,6 +59,8 @@
         dt { font-weight: 500; color: var(--indigo); }
         dd { margin: 0; color: var(--ink-2); }
         .empty { padding: 48px 0; text-align: center; color: var(--muted); }
+        /* The quiet line ReVerb puts under everything it writes. */
+        .ai-note { margin-top: 1.75rem; font-size: .75rem; line-height: 1.4; color: var(--muted); }
         footer { padding: 24px 0 calc(24px + env(safe-area-inset-bottom)); font-size: .8125rem; color: var(--muted); text-align: center; }
         footer a { color: var(--green); text-decoration: none; }
         [hidden] { display: none !important; }
@@ -82,7 +83,7 @@
         <article class="paper" id="recap" hidden></article>
         <p class="empty" id="empty" hidden>This link doesn’t contain a recap — it may have been cut short when it was pasted.</p>
     </main>
-    <footer>Written by <a href="../">ReVerb</a>, a live meeting companion. AI-generated from the meeting — worth a check before you act on it.</footer>
+    <footer>Written by <a href="../">ReVerb</a>, a live meeting companion.</footer>
 
     <script src="recap.js"></script>
 </body>

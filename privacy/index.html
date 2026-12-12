@@ -261,13 +261,8 @@
         <p>To exercise these rights, contact us at: privacy@promontoryai.com</p>
 
         <h2>7. Cookies and Tracking</h2>
-        <p>We use cookies and similar technologies to:</p>
-        <ul>
-            <li>Understand usage patterns and site performance</li>
-            <li>Improve website functionality and user experience</li>
-        </ul>
-        <p>We do not use advertising or marketing cookies, or third-party advertising trackers, on our website.</p>
-        <p>You can manage cookie preferences through your browser or device settings.</p>
+        <p>Our website does not use cookies for analytics, advertising or marketing, and has no third-party advertising trackers. Our apps keep what they need to work, such as your settings and your sign-in, in your browser’s local storage, as each app’s section describes. You can clear it at any time in your browser.</p>
+        <p>Because we don’t track you across other websites, a browser’s “Do Not Track” signal makes no difference to what we collect.</p>
         <p>To count website visits we use Umami, a cookieless analytics tool that we host ourselves. It is not used inside the ReVerb app itself, where your meetings are. It records pages viewed, the referring site, browser, operating system, device type, screen size, language, and approximate location, and reports them in aggregate. It sets no cookies, does not store your IP address, and its data is not shared with third parties.</p>
 
         <h2>8. ReVerb (Live Meeting Assistant)</h2>
@@ -278,7 +273,7 @@
             <li><strong>Your voice profile, only with your consent.</strong> With “Recognise my voice”, you record a short sample of your voice, from which ReVerb matches your voice in meetings so your own lines can be marked “You”. Some laws treat this as biometric information, so ReVerb asks for your explicit consent first and records when you gave it. The sample is kept in your browser. During a meeting, it is sent with short stretches of the meeting’s audio through our server to OpenAI’s speaker-separation model; neither is stored on our server. Delete the sample at any time in the session brief, or with “Clear ReVerb From This Browser”; it is not kept anywhere else. A sample left unused is still deleted when you clear ReVerb from your browser.</li>
             <li><strong>Recordings, only if you ask.</strong> If you recorded a meeting and choose “Improve Transcript”, or give ReVerb a recording to read with “Use a recording”, the recording is sent through our server to OpenAI, in pieces, to be transcribed again with each speaker told apart. Short voice samples of the other speakers, labelled with their names, are sent with it only if you confirm that those people agreed to have their voices matched; otherwise speakers are told apart without names. Nothing is stored on our server.</li>
             <li><strong>Transcript and context.</strong> The transcript, the brief you give the session (kind of meeting, objective, your role, attendees, terms, agenda, background material), your corrections, and your chat questions are sent through our server to Google’s Gemini API to produce insights, suggested questions, summaries, speaker labels, answers, and — when you ask for them — the meeting’s notes, a follow-up email draft, and private feedback on your own part. Answers and fact-checks may use Google Search, in which case the question or claim being checked is part of the search.</li>
-            <li>These providers process this data under their API terms, which govern how they handle and retain it.</li>
+            <li>These providers process this data under their paid API terms, under which they do not use it to train their models. They may keep it for a limited time to detect abuse (OpenAI: up to 30 days), and then delete it.</li>
         </ul>
         <h3>B. What we keep</h3>
         <ul>
@@ -286,7 +281,7 @@
             <li>To prevent misuse, we keep daily usage counts in memory, keyed by IP address or, if you are signed in, your email address. They reset each day.</li>
             <li>If sign-in is enabled, your email address is used to send you a sign-in link (through our email provider) and to count your usage.</li>
             <li>If paid plans are enabled, we keep an account record for your email address in our database (hosted by Render): your plan and subscription status, its billing period and any scheduled cancellation, the customer and subscription identifiers Paddle gives us, the hours you have used each month, your free hours used, and the hours you have bought. It holds no payment card details and nothing that was said in a meeting. We keep it while your account exists, and afterwards for as long as tax and accounting law requires; ask us to delete it at privacy@promontoryai.com.</li>
-            <li>Only if you turn on <strong>Sync Across Devices</strong> (off unless you turn it on): the meetings you saved are encrypted in your browser with a key protected by a passphrase only you know, and stored in our database (hosted by Render) so your other devices can download them. We can’t read them: we store only the encrypted data, its approximate size, when it was saved, changed or deleted (which roughly shows when you saved each meeting), and your email address, along with the encrypted copies of your key that only your passphrase or your recovery key can open. Your passphrase and recovery key never reach us, so we can’t recover the synced copy if you lose both. “Turn Off Sync and Delete From Server” deletes all of it from our database at once; our hosting provider’s backups of the database expire on their own schedule. Sync is part of ReVerb Pro. If nobody with Pro uses your synced copy for 6 months, we delete it, after emailing you 30 days before; meetings saved in your browsers are not affected.</li>
+            <li>Only if you turn on <strong>Sync Across Devices</strong> (off unless you turn it on): the meetings you saved are encrypted in your browser with a key protected by a passphrase only you know, and stored in our database (hosted by Render) so your other devices can download them. We can’t read them: we store only the encrypted data, its approximate size, when it was saved, changed or deleted (which roughly shows when you saved each meeting), and your email address, along with the encrypted copies of your key that only your passphrase or your recovery key can open. Your passphrase and recovery key never reach us, so we can’t recover the synced copy if you lose both. “Turn Off Sync and Delete From Server” deletes all of it from our database at once; our hosting provider’s backups of the database expire on their own schedule. Sync is part of ReVerb Pro. If nobody with Pro uses your synced copy for 6 months, we delete it, after emailing you 30 days before; meetings saved in your browsers are not affected. The encryption runs in the ReVerb page your browser loads from our site, so this protection relies on that page being the one we publish.</li>
         </ul>
         <h3>C. What stays on your device</h3>
         <ul>
@@ -307,6 +302,17 @@
             <li>“Manage Billing” opens Paddle’s customer portal, where you can update your payment method, cancel and download invoices.</li>
         </ul>
 
+        <h3>F. Who else handles it</h3>
+        <ul>
+            <li><strong>GitHub Pages</strong> serves the ReVerb page, and receives your IP address and browser details to do so, as any web host does.</li>
+            <li>The page’s fonts and code are served from our own site; no font or script service receives your details.</li>
+            <li><strong>Render</strong> hosts our server and database.</li>
+            <li><strong>OpenAI</strong>: transcription in high-accuracy mode, speaker separation and voice matching.</li>
+            <li><strong>Google</strong>: the Gemini API for insights, answers and summaries, and Google Search for answers and fact checks.</li>
+            <li><strong>Proton</strong> delivers sign-in and account emails.</li>
+            <li><strong>Paddle</strong>, our reseller and merchant of record, for payments.</li>
+        </ul>
+
         <h2>9. Transltr (Live Translation)</h2>
         <p>Transltr, at promontoryai.com/transltr, translates speech as it is spoken, as text and, if you choose, as speech.</p>
         <h3>A. What is processed, and by whom</h3>
@@ -314,7 +320,8 @@
             <li><strong>Speech.</strong> Audio from your microphone goes directly from your browser to OpenAI’s live translation model over an encrypted connection, which transcribes and translates it. Our server only obtains a short-lived key for the session; the audio does not pass through it.</li>
             <li><strong>Text.</strong> In Accurate mode, each finished sentence is sent through our server to OpenAI to be translated, together with up to four sentences before it, for context, and the names and terms you entered. Captions may also be sent through our server to an OpenAI model that restores spaces missing between words.</li>
             <li><strong>Voice.</strong> When the translation is read aloud, its text is sent through our server to OpenAI’s text-to-speech. The voice you hear is AI-generated.</li>
-            <li>OpenAI processes this data under its API terms, which govern how it handles and retains it.</li>
+            <li>OpenAI processes this data under its paid API terms, under which it does not use it to train its models; it may keep it for up to 30 days to detect abuse, and then deletes it.</li>
+            <li>To help OpenAI prevent abuse, our server sends it a scrambled code made from your IP address with a key that changes every day; it can’t be turned back into your address.</li>
         </ul>
         <h3>B. What we keep</h3>
         <ul>
@@ -386,7 +393,7 @@
         <p>We implement industry-standard administrative, technical, and organizational safeguards to protect your personal information from unauthorized access, disclosure, or misuse.</p>
 
         <h2>13. Children's Privacy</h2>
-        <p>Our website and services are not directed at children under 16. We do not knowingly collect data from children without parental consent.</p>
+        <p>Our website and services are not directed at children under 16. You must be 16 to hold an account, and 18 to buy a paid plan. We do not knowingly collect personal information directly from children under 16; if you believe we have, contact us and we will delete it. CenterSync holds information about children that learning centers enter, as the center’s service provider; its own privacy policy describes how.</p>
 
         <h2>14. Changes to This Policy</h2>
         <p>We may update this policy to reflect changes in our practices, technologies, or legal requirements. We will post the revised version with an updated effective date. Material changes will be communicated clearly.</p>

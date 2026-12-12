@@ -8,13 +8,11 @@
     <meta name="referrer" content="strict-origin">
     <title>Translatr - Live Translation</title>
     <meta name="description" content="Live voice translation: see and hear the translation while you speak.">
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400;500;600&display=swap" rel="stylesheet">
+    <!-- Inter, served from this site (fonts/), not Google Fonts. -->
+    <link rel="stylesheet" href="fonts/fonts.css">
     <style>
         :root { --tx: 1; }
-        /* Tailwind's CDN injects its reset after this sheet; keep [hidden] authoritative over utilities. */
+        /* tailwind.css (its reset included) loads after this sheet; keep [hidden] authoritative over utilities. */
         [hidden] { display: none !important; }
         html, body { overflow-x: hidden; }
         /* An app, not a document: dragging across the controls shouldn't highlight them. The transcript
@@ -125,6 +123,9 @@
             *, *::before, *::after { animation: none !important; transition: none !important; }
         }
     </style>
+    <!-- Prebuilt from this page's classes (see the top of the file); after the sheet above, where the
+         Play CDN used to inject it, so the cascade is unchanged. -->
+    <link rel="stylesheet" href="tailwind.css">
     <script defer src="https://view.promontoryai.com/pa.js" data-website-id="7427ddf2-4fb7-4fcd-ace3-85b9490ba607" data-domains="promontoryai.com" data-exclude-hash="true" data-exclude-search="true"></script>
 </head>
 <body class="text-gray-300 min-h-screen">

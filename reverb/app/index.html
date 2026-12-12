@@ -7,8 +7,11 @@
          allowed so the dev path in API_BASE keeps working. No inline script runs: every
          script is a file, so injected markup can't execute anything. Inline style is still
          allowed (styling can't run code). frame-src is the bridge that carries saved meetings
-         over from the old address. Nothing from Paddle runs here: paid plans are bought on
-         Promontory AI's shared pay page (apps.promontoryai.com/pay), opened in a new tab. Scripts
+         over from the old address. Google's Search Suggestions under a grounded answer are drawn
+         in a sandboxed srcdoc frame with scripts off; it inherits this policy and needs no entry.
+         Fonts are this site's own (../fonts), not Google Fonts. Nothing from Paddle runs here:
+         paid plans are bought on Promontory AI's shared pay page (apps.promontoryai.com/pay),
+         opened in a new tab. Scripts
          from elsewhere are pinned to the one analytics file, not whole hosts: with encrypted sync,
          a script on this page could read a passphrase as it is typed. -->
     <meta http-equiv="Content-Security-Policy" content="
@@ -19,8 +22,8 @@
         script-src 'self' blob:;
         frame-src https://promontoryai.com;
         worker-src 'self' blob:;
-        style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
-        font-src 'self' https://fonts.gstatic.com;
+        style-src 'self' 'unsafe-inline';
+        font-src 'self';
         img-src 'self' data:;
         media-src 'self' blob:;
         connect-src 'self' blob: https://api-promontory.onrender.com wss://api-promontory.onrender.com http://localhost:* ws://localhost:*;
@@ -46,9 +49,8 @@
         #session-end .end-text { padding-right: 2.25rem; }
 </style>
     <link rel="stylesheet" href="../reverb.css">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&display=swap" rel="stylesheet">
+    <!-- Inter, served from this site (reverb/fonts), not Google Fonts. -->
+    <link rel="stylesheet" href="../fonts/fonts.css">
     <style>
         /* ---------- Semantic colors ----------
            Named for what they are for, not what they look like, the way Apple's system colors
@@ -317,6 +319,9 @@
         .card-gist p:last-child, .card-more-text p:last-child { margin-bottom: 0; }
         .card-more { margin-top: .5rem; padding-top: .5rem; border-top: 1px solid var(--separator); }
         .card-foot { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin-top: .45rem; }
+        /* Google's Search Suggestions for a grounded answer, in their own sandboxed frame (app.js). */
+        .card-search { margin-top: .6rem; }
+        .card-search iframe { display: block; width: 100%; height: 3rem; border: 0; }
         .card-more-toggle { font-size: .75rem; color: var(--label-3); padding: .1rem 0; }
         .card-more-toggle:hover { color: var(--tint); }
         .card-feedback { display: flex; gap: .15rem; margin-left: auto; }

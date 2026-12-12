@@ -71,6 +71,9 @@ window.addEventListener('hashchange', () => location.reload());
         sec.append(el('h2', '', 'Glossary'), dl);
         paper.append(sec);
     }
+    // As under every answer in the app: the recap is the model's reading of the meeting.
+    const AI_NOTE = 'AI-generated and can be wrong. Check before relying on it.';
+    paper.append(el('p', 'ai-note', AI_NOTE));
     paper.hidden = false;
 
     // The same recap as plain text, for pasting somewhere that doesn't take links.
@@ -85,6 +88,7 @@ window.addEventListener('hashchange', () => location.reload());
         add('Still open', strings(r.open).map((o) => `• ${o}`));
         add('Key points', strings(r.points).map((k) => `• ${k}`));
         add('Glossary', terms.map((g) => `• ${g.term} — ${g.definition}`));
+        lines.push(AI_NOTE);
         try {
             await navigator.clipboard.writeText(lines.join('\n').trim());
             copy.textContent = 'Copied';
