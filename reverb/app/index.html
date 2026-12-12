@@ -995,6 +995,32 @@
         .alert-actions button:hover { background: var(--fill); }
         .alert-actions button.default { font-weight: 600; }
         .alert-actions button.destructive { color: var(--danger); }
+        .alert-actions button:disabled { color: var(--label-4); background: transparent; cursor: default; }
+
+        /* Consent: a question that needs an explicit yes, with the boxes to tick. Above every other
+           sheet, and nothing outside it closes it. */
+        .consent-backdrop { z-index: 60; }
+        .consent-card { display: flex; flex-direction: column; width: 100%; max-width: 26rem; max-height: calc(100dvh - 2rem); overflow: hidden; border-radius: 14px; background: var(--surface); box-shadow: var(--shadow-2); }
+        .consent-main { overflow-y: auto; padding: 1.15rem 1.15rem 1rem; overscroll-behavior: contain; }
+        .consent-title { font-size: 1.0625rem; font-weight: 600; color: var(--label); }
+        .consent-body p { margin-top: .45rem; font-size: .8125rem; line-height: 1.5; color: var(--label-2); }
+        .consent-body a, .consent-checks a { color: var(--tint); text-decoration: underline; text-underline-offset: 2px; }
+        .consent-checks { display: flex; flex-direction: column; gap: .7rem; margin-top: .9rem; }
+        .consent-checks:empty { display: none; }
+        .consent-check { display: flex; align-items: flex-start; gap: .6rem; font-size: .875rem; line-height: 1.45; color: var(--label); cursor: pointer; }
+        .consent-check input { flex-shrink: 0; width: 1.1rem; height: 1.1rem; margin: .15rem 0 0; accent-color: var(--tint); }
+        .consent-actions button.default { font-weight: 600; }
+
+        /* AI-written content: one quiet line per panel. */
+        .ai-note { flex-shrink: 0; margin: 0; padding: .35rem .9rem; font-size: .6875rem; line-height: 1.4; color: var(--label-3); text-align: center; }
+        .ai-note[hidden] { display: none; }
+        #insights-panel > .ai-note, #chat-panel > .ai-note { border-top: 1px solid var(--separator); background: var(--surface); }
+        .dialog-card > .ai-note, .pm-chat + .ai-note { padding: .5rem 0 0; text-align: left; }
+
+        /* What a purchase commits to, said right above the button that makes it. */
+        .plan-terms { margin-top: .75rem; font-size: .8125rem; line-height: 1.5; color: var(--label-2); }
+        .plan-terms + .plan-terms { margin-top: .35rem; color: var(--label-3); }
+        .plan-terms a { color: var(--tint); text-decoration: underline; text-underline-offset: 2px; }
 
         /* A brief confirmation that something happened — copied, saved — then out of the way. */
         .toast {
@@ -1459,8 +1485,9 @@
                         </div>
                         <p id="voice-result" class="voice-result" role="status"></p>
                         <p class="option-note">
-                            Your sample stays in this browser. During a meeting it goes, with short stretches of the
-                            meeting’s audio, through our server to OpenAI to match voices; nothing is kept on our server.
+                            ReVerb makes a voice profile from your sample, only with your consent. It stays in this browser
+                            until you press Delete. During a meeting it goes, with short stretches of the meeting’s audio,
+                            through our server to OpenAI to match your voice; nothing is kept on our server.
                         </p>
                     </div>
                 </div>
@@ -1756,6 +1783,7 @@
                     <p>Questions worth asking, answers, jargon, fact-checks, to-dos, and what the discussion is skipping past will appear here.</p>
                 </div>
             </div>
+            <p class="ai-note">AI-generated and can be wrong. Check before relying on it.</p>
             <!-- Phone only: what's being said, while you read the cards. Opens the transcript. -->
             <button id="live-caption" type="button" hidden title="Open the transcript">
                 <span id="live-caption-text"></span>
@@ -1803,6 +1831,7 @@
                 <textarea id="chat-input" rows="1" aria-label="Ask about the meeting" placeholder="Ask about the meeting…"></textarea>
                 <button id="chat-send" type="submit" class="btn btn-filled">Ask</button>
             </form>
+            <p class="ai-note">AI-generated and can be wrong. Check before relying on it.</p>
         </div>
 
     </main>
@@ -1840,6 +1869,7 @@
                 <button id="outcome-rewrite" type="button" class="btn btn-gray" hidden>Write Again</button>
             </div>
             <p id="recap-note" class="dialog-note"></p>
+            <p class="ai-note">AI-generated and can be wrong. Check before relying on it.</p>
         </div>
     </div>
 
@@ -1915,6 +1945,7 @@
                         <button id="pm-send" type="submit" class="btn btn-filled">Ask</button>
                     </form>
                 </div>
+                <p class="ai-note">AI-generated and can be wrong. Check before relying on it.</p>
             </div>
         </div>
     </div>
@@ -1961,6 +1992,9 @@
                                 <li>Sync Across Devices, end-to-end encrypted</li>
                                 <li>Cancel any time from Manage Billing</li>
                             </ul>
+                            <!-- What the subscription commits to, right above the button (auto-renewal laws). -->
+                            <p id="plan-renewal" class="plan-terms">US$29 a month (plus any sales tax or VAT), charged today and on the same date each month until you cancel. Cancel any time in Manage Billing; that stops the next renewal.</p>
+                            <p class="plan-terms">By continuing you agree to the <a href="https://apps.promontoryai.com/terms/#reverb" target="_blank" rel="noopener">Terms of Service</a> and <a href="https://apps.promontoryai.com/refunds/" target="_blank" rel="noopener">Refund Policy</a>.</p>
                             <button id="plan-upgrade-btn" type="button" class="btn btn-filled btn-large">Upgrade to Pro</button>
                         </div>
                     </div>
@@ -1972,7 +2006,7 @@
                         <div class="option-row plan-qty">
                             <span class="option-text">
                                 <span class="option-title">$3 an hour</span>
-                                <span id="plan-hours-note" class="option-note">Bought hours never expire.</span>
+                                <span id="plan-hours-note" class="option-note">Pro is better value if you meet often.</span>
                             </span>
                             <span class="stepper">
                                 <button id="plan-qty-down" type="button" aria-label="One hour fewer">&minus;</button>
@@ -1981,6 +2015,8 @@
                             </span>
                         </div>
                         <div class="plan-offer">
+                            <p id="plan-hours-terms" class="plan-terms">One-time purchase of 1 hour at US$3 each (plus any sales tax or VAT). Hours don’t expire while ReVerb is offered and your account is open.</p>
+                            <p class="plan-terms">By continuing you agree to the <a href="https://apps.promontoryai.com/terms/#reverb" target="_blank" rel="noopener">Terms of Service</a> and <a href="https://apps.promontoryai.com/refunds/" target="_blank" rel="noopener">Refund Policy</a>.</p>
                             <button id="plan-buy-btn" type="button" class="btn btn-tinted btn-large">Buy 1 Hour · $3</button>
                         </div>
                     </div>
@@ -2156,6 +2192,19 @@
                 <p id="alert-message" class="alert-message"></p>
             </div>
             <div id="alert-actions" class="alert-actions"></div>
+        </div>
+    </div>
+
+    <!-- Consent: an explicit yes, with the boxes that must be ticked first (app.js askConsent).
+         The first-use agreement, the voice profile, and whose voices may be matched. -->
+    <div id="consent" class="hidden sheet-backdrop consent-backdrop" role="dialog" aria-modal="true" aria-labelledby="consent-title" aria-describedby="consent-body">
+        <div class="consent-card">
+            <div class="consent-main">
+                <h2 id="consent-title" class="consent-title"></h2>
+                <div id="consent-body" class="consent-body"></div>
+                <div id="consent-checks" class="consent-checks"></div>
+            </div>
+            <div id="consent-actions" class="alert-actions pair consent-actions"></div>
         </div>
     </div>
 

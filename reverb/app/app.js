@@ -700,26 +700,32 @@
         $('improve-retry').onclick = retry;
     }
 
+    // Asks before a recording goes off to be transcribed again, with the choice of whether the
+    // other people's voices may be matched (OTHERS_CHECK): unticked, no sample of them is sent.
+    async function askImprove(message, source) {
+        const { ok, checked } = await askConsent({
+            title: 'Improve the Transcript?',
+            body: [message, OTHERS_NOTE],
+            checks: [{ label: OTHERS_CHECK }],
+            confirm: 'Improve',
+        });
+        if (ok) runImprove(source, { others: checked[0] });
+    }
+
     function startImprove() {
         if (improveRun || isListening || !segments.length) return;
-        const ask = (source) => showAlert({
-            title: 'Improve the Transcript?',
-            message: 'ReVerb sends the recording to OpenAI to transcribe it again, telling each voice apart, then replaces the transcript for the recorded part. Line edits there are replaced; names you gave are kept. It takes about a minute for every ten minutes of audio, and you can undo it.',
-            actions: [{ label: 'Cancel', style: 'cancel' }, { label: 'Improve', style: 'default', run: () => runImprove(source) }],
-        });
-        if (lastAudio && lastAudio.url) ask({ url: lastAudio.url, offsetMs: lastAudio.offsetMs || 0 });
-        else $('improve-file').click();     // after a reload: the file the recording was saved to
+        if (lastAudio && lastAudio.url) {
+            askImprove('ReVerb sends the recording to OpenAI to transcribe it again, telling each voice apart, then replaces the transcript for the recorded part. Line edits there are replaced; names you gave are kept. It takes about a minute for every ten minutes of audio, and you can undo it.',
+                { url: lastAudio.url, offsetMs: lastAudio.offsetMs || 0 });
+        } else $('improve-file').click();     // after a reload: the file the recording was saved to
     }
 
     function onImproveFile(file) {
         if (!file) return;
         // Its place in the meeting, from the recordings remembered with it.
         const rec = recordings.find((r) => r.name && r.name === file.name) || recordings[recordings.length - 1] || { offsetMs: 0 };
-        showAlert({
-            title: 'Improve the Transcript?',
-            message: `ReVerb sends “${file.name}” to OpenAI to transcribe it again, telling each voice apart, then replaces the transcript for the part it covers. You can undo it.`,
-            actions: [{ label: 'Cancel', style: 'cancel' }, { label: 'Improve', style: 'default', run: () => runImprove({ file, offsetMs: rec.offsetMs }) }],
-        });
+        askImprove(`ReVerb sends “${file.name}” to OpenAI to transcribe it again, telling each voice apart, then replaces the transcript for the part it covers. You can undo it.`,
+            { file, offsetMs: rec.offsetMs });
     }
 
     // Decoded straight to 16 kHz: a context resamples to its own rate, and an hour at 16 kHz is
@@ -802,10 +808,14 @@
 
     // The recording, a piece at a time, through the model that tells voices apart. Resolves with
     // every stretch of speech as { voice, piece, start, end, text } (seconds into the recording).
-    // `known` starts the list of voices the model is told to recognise: the user's own, as "You".
-    async function transcribeRecording(pcm, signal, status, known0 = []) {
+    // `known` starts the list of voices the model is told to recognise: the user's own, as "You",
+    // only when they consented to their voice profile. Samples of the other voices are carried to
+    // later pieces only with `others` (the people in the recording agreed to be matched); without
+    // it each piece is told apart on its own. The server is told which of the two it may use.
+    async function transcribeRecording(pcm, signal, status, known0 = [], { others = false } = {}) {
         const pieces = cutPieces(pcm, improvePieceSeconds());
         const known = known0.slice(0, 4);   // { name, sample } — voices carried to later pieces
+        const ownConsent = known.some((k) => k.name === 'You');
         const all = [];
         let voices = 0;
         for (let i = 0; i < pieces.length; i++) {
@@ -815,6 +825,8 @@
             const form = new FormData();
             form.append('audio', wavBlob(pcm.subarray(p.start, p.end)), `part-${i + 1}.wav`);
             if (known.length) form.append('known', JSON.stringify(known));
+            if (ownConsent) form.append('voiceConsent', 'true');
+            if (others) form.append('othersConsented', 'true');
             const segs = await improvePiece(form, signal, () => status('Waiting for a turn — other recordings are being transcribed…', (i + 0.1) / pieces.length));
             const offsetS = p.start / IMPROVE_RATE;
             // A known voice comes back under its name; a new one as a letter, which means
@@ -826,7 +838,7 @@
                 all.push({ voice, piece: i, start: g.start + offsetS, end: g.end + offsetS, text: g.text });
             }
             // Samples of the newly heard voices, most talkative first, while there's room.
-            if (i < pieces.length - 1) {
+            if (others && i < pieces.length - 1) {
                 const talk = new Map();
                 for (const v of local.values()) talk.set(v, 0);
                 for (const g of all) if (talk.has(g.voice)) talk.set(g.voice, talk.get(g.voice) + (g.end - g.start));
@@ -855,7 +867,7 @@
         return all;
     }
 
-    async function runImprove(source) {
+    async function runImprove(source, { others = false } = {}) {
         if (improveRun) return;
         const controller = new AbortController();
         const epoch = sessionEpoch;
@@ -866,7 +878,7 @@
             const blob = source.file || await (await fetch(source.url)).blob();
             const pcm = await decodeMono16k(blob);
             if (!pcm.length) throw new Error('The recording is empty.');
-            const all = await transcribeRecording(pcm, controller.signal, (text, progress) => improveStatus(text, { progress, cancel: true }));
+            const all = await transcribeRecording(pcm, controller.signal, (text, progress) => improveStatus(text, { progress, cancel: true }), [], { others });
             if (epoch !== sessionEpoch) return;
             if (!all.length) throw new Error('No speech came back from the recording.');
             const named = applyImproved(all, source.offsetMs || 0, pcm.length / IMPROVE_RATE);
@@ -876,7 +888,7 @@
             if (epoch !== sessionEpoch) return;
             if (err.name === 'AbortError') { improveStatus('Cancelled — the transcript is unchanged.'); return; }
             console.error('ReVerb improve error:', err);
-            improveStatus(`${err.message || 'Something went wrong.'} The transcript is unchanged.`, { retry: () => runImprove(source) });
+            improveStatus(`${err.message || 'Something went wrong.'} The transcript is unchanged.`, { retry: () => runImprove(source, { others }) });
         } finally {
             if (epoch === sessionEpoch) improveRun = null;
             reflectImprove();
@@ -1037,6 +1049,139 @@
         box.classList.remove('hidden');
         (focus || list.firstChild).focus();
     }
+
+    // ---------- consent ----------
+    // A question that needs an explicit yes. Boxes marked `required` must be ticked before the
+    // confirm button works; the others are choices, reported back. Only the buttons close it (and
+    // Escape, as Cancel, unless `escape` is false): a stray click outside is never taken as either.
+    // Resolves with { ok, checked }, `checked` holding one boolean per box.
+    let consentDone = null, consentEscape = false;
+    function askConsent({ title, body = [], checks = [], confirm = 'Continue', cancel = 'Cancel', escape = true }) {
+        if (consentDone) consentDone(false);    // one question at a time: an older one is a no
+        return new Promise((resolve) => {
+            const box = $('consent'), actions = $('consent-actions');
+            const node = (x) => (typeof x === 'string' ? document.createTextNode(x) : x);
+            $('consent-title').textContent = title;
+            $('consent-body').replaceChildren(...body.map((p) => {
+                if (typeof p !== 'string' && !Array.isArray(p)) return p;
+                const para = el('p');
+                para.append(...[].concat(p).map(node));
+                return para;
+            }));
+            const inputs = checks.map((c) => {
+                const input = document.createElement('input');
+                input.type = 'checkbox';
+                if (c.required) input.required = true;
+                const label = el('label', 'consent-check');
+                const text = el('span');
+                text.append(...[].concat(c.label).map(node));
+                label.append(input, text);
+                return { input, label, required: Boolean(c.required) };
+            });
+            $('consent-checks').replaceChildren(...inputs.map((i) => i.label));
+            const yes = el('button', 'default', confirm);
+            yes.type = 'button';
+            const reflect = () => { yes.disabled = inputs.some((i) => i.required && !i.input.checked); };
+            for (const i of inputs) i.input.addEventListener('change', reflect);
+            reflect();
+            const buttons = [];
+            if (cancel) {
+                const no = el('button', '', cancel);
+                no.type = 'button';
+                no.addEventListener('click', () => finish(false));
+                buttons.push(no);
+            }
+            yes.addEventListener('click', () => { if (!yes.disabled) finish(true); });
+            buttons.push(yes);
+            actions.replaceChildren(...buttons);
+            actions.classList.toggle('pair', buttons.length === 2);
+            function finish(ok) {
+                if (consentDone !== finish) return;
+                consentDone = null;
+                box.classList.add('hidden');
+                resolve({ ok, checked: inputs.map((i) => i.input.checked) });
+            }
+            consentDone = finish;
+            consentEscape = Boolean(cancel) && escape;
+            box.classList.remove('hidden');
+            (inputs[0] ? inputs[0].input : yes).focus();
+        });
+    }
+    $('consent').addEventListener('keydown', (e) => {
+        if (e.key !== 'Escape') return;
+        e.preventDefault();
+        e.stopPropagation();
+        // Without a Cancel there is nothing to go back to: the question stays.
+        if (consentDone && consentEscape) consentDone(false);
+    });
+    const newTabLink = (href, text) => {
+        const a = el('a', '', text);
+        a.href = href;
+        a.target = '_blank';
+        a.rel = 'noopener';
+        return a;
+    };
+
+    // The first-use agreement: before the first session in this browser, and again whenever the
+    // terms change (TERMS_VERSION). Kept in this browser, with when it was given; the version also
+    // goes with a checkout, to the server, so a purchase records the terms it was made under.
+    const TERMS_VERSION = '2026-12-12';
+    const TERMS_KEY = 'reverb.terms';               // { version, at }
+    let agreedThisVisit = false;                    // storage blocked: asked once a visit, not at every Start
+    let agreementAsk = null;
+    function termsAccepted() {
+        if (agreedThisVisit) return true;
+        try {
+            const t = JSON.parse(localStorage.getItem(TERMS_KEY) || 'null');
+            return Boolean(t && t.version === TERMS_VERSION);
+        } catch (err) { return false; }
+    }
+    function ensureAgreement() {
+        if (termsAccepted()) return Promise.resolve(true);
+        if (agreementAsk) return agreementAsk;
+        agreementAsk = askConsent({
+            title: 'Before you start',
+            body: ['ReVerb transcribes what’s said in your meetings and sends it to AI services to analyse. Please confirm both to continue.'],
+            checks: [
+                { required: true, label: ['I agree to the ', newTabLink('https://apps.promontoryai.com/terms/', 'Terms of Service'), ' and ', newTabLink('https://promontoryai.com/privacy/', 'Privacy Policy'), '.'] },
+                { required: true, label: 'I’ll tell the people in my meetings that ReVerb is transcribing, and get any consent the law requires where we are.' },
+            ],
+            confirm: 'Continue',
+            cancel: 'Leave',      // back to ReVerb's front page; Escape doesn't do it
+            escape: false,
+        }).then(({ ok }) => {
+            agreementAsk = null;
+            if (!ok) { location.href = '../'; return false; }
+            agreedThisVisit = true;
+            try { localStorage.setItem(TERMS_KEY, JSON.stringify({ version: TERMS_VERSION, at: Date.now() })); } catch (err) { /* asked again next visit */ }
+            return true;
+        });
+        return agreementAsk;
+    }
+
+    // Recording or capturing a meeting: the people in it should know. Asked once a session, the
+    // first time it records to disk, hears a meeting tab, or reads a recording.
+    let recordingOkEpoch = -1;
+    const RECORDING_LINE = {
+        record: 'Everyone in this meeting knows it’s being recorded and transcribed, and has agreed where the law requires it.',
+        tab: 'Everyone in this meeting knows it’s being transcribed, and has agreed where the law requires it.',
+    };
+    function confirmRecording(what) {
+        if (recordingOkEpoch === sessionEpoch) return Promise.resolve(true);
+        return new Promise((resolve) => showAlert({
+            title: what === 'record' ? 'Recording This Meeting' : 'Hearing the Meeting Tab',
+            message: RECORDING_LINE[what],
+            actions: [
+                { label: 'Cancel', style: 'cancel', run: () => resolve(false) },
+                { label: 'Continue', style: 'default', run: () => { recordingOkEpoch = sessionEpoch; resolve(true); } },
+            ],
+        }));
+    }
+
+    // Voices of other people in a recording are matched only when the user says those people
+    // agreed. Without it, no sample of anyone else's voice leaves the browser.
+    const OTHERS_CHECK = 'The people in this recording agreed to have their voices matched.';
+    const OTHERS_NOTE = 'Unticked, ReVerb still tells the voices apart, but sends no samples of other people’s voices, so in a long recording the same person may get different labels in different parts.';
 
     // Ending erases the meeting, so it asks once — and offers to keep the recap first, the
     // way a document asks before closing unsaved.
@@ -2574,7 +2719,7 @@
         return names;
     }
 
-    async function runRecording(file) {
+    async function runRecording(file, { others = false } = {}) {
         if (improveRun || isListening || segments.length) return;
         const controller = new AbortController();
         const epoch = sessionEpoch;
@@ -2599,7 +2744,8 @@
             if (durationS < 3) throw new Error('That recording is too short to read.');
             if (durationS > RECORDING_MAX_S) throw new Error('That recording is over three hours. Split it, and read the parts one at a time.');
             const voice = session.voiceId ? readVoiceSample() : null;
-            const all = await transcribeRecording(pcm, controller.signal, (t, p) => status(t, p * 0.5), voice ? [{ name: 'You', sample: voice.sample }] : []);
+            const own = voice && voiceConsented(voice) ? [{ name: 'You', sample: voice.sample }] : [];
+            const all = await transcribeRecording(pcm, controller.signal, (t, p) => status(t, p * 0.5), own, { others });
             if (epoch !== sessionEpoch) return;
             lines = recordingLines(all);
             if (!lines.length) throw new Error('No speech was found in that recording.');
@@ -2612,7 +2758,7 @@
             improveRun = null;
             reflectImprove();
             if (err.name === 'AbortError') improveStatus('Cancelled. Nothing was read.');
-            else { console.error('ReVerb recording error:', err); improveStatus(err.message || 'Something went wrong.', { retry: () => runRecording(file) }); }
+            else { console.error('ReVerb recording error:', err); improveStatus(err.message || 'Something went wrong.', { retry: () => runRecording(file, { others }) }); }
             return;
         }
 
@@ -2725,7 +2871,7 @@
     // through /reverb/voice. The stretches are cut where lines end, so each line is checked once.
     // What comes back is lined up with the transcript by the words, and the user's lines are
     // labelled "You". A line the user labelled themselves keeps their label.
-    const VOICE_KEY = 'reverb.voice';          // { sample: "data:audio/wav;base64,…", seconds, at }
+    const VOICE_KEY = 'reverb.voice';          // { sample: "data:audio/wav;base64,…", seconds, at, consent: { version, at } }
     const VOICE_SAMPLE_S = [2.5, 9.5];         // the model takes references of up to ten seconds
     const VOICE_RECORD_S = 9;
     const VOICE_TEST_S = 5;
@@ -2743,7 +2889,40 @@
             return v && typeof v.sample === 'string' && v.sample.startsWith('data:audio/wav;base64,') ? v : null;
         } catch (err) { return null; }
     }
-    const voiceIdOn = () => Boolean(session.voiceId && isListening && voiceTap.on && readVoiceSample() && !voiceUnsupported);
+    const voiceIdOn = () => Boolean(session.voiceId && isListening && voiceTap.on && voiceConsented(readVoiceSample()) && !voiceUnsupported);
+
+    // A voice sample is biometric data in some places, so the profile is made and used only with
+    // the user's explicit consent, kept with the sample (version + when). A sample from before
+    // consent was asked for is not used until they give it.
+    const VOICE_CONSENT_VERSION = '2026-12-12';
+    let voiceConsentGiven = null;              // given for a sample not recorded yet
+    const voiceConsented = (v) => Boolean(v && v.consent && v.consent.version === VOICE_CONSENT_VERSION);
+
+    async function askVoiceConsent() {
+        const { ok } = await askConsent({
+            title: 'Your Voice Profile',
+            body: [
+                'To mark your own lines as “You”, ReVerb creates a voice profile from a short sample of your voice.',
+                'The sample stays in this browser until you delete it. During meetings it is sent, with short stretches of the meeting’s audio, through our server to OpenAI to match your voice; it isn’t stored on our server.',
+                'You can delete it any time with Delete under “Recognise my voice” in the session brief.',
+            ],
+            checks: [{ required: true, label: 'I consent to ReVerb creating and using a voice profile from my voice' }],
+            confirm: 'Continue',
+        });
+        if (!ok) return false;
+        voiceConsentGiven = { version: VOICE_CONSENT_VERSION, at: Date.now() };
+        return true;
+    }
+
+    // Before the sample is used: true when consent is on file, or is given now (and then kept with it).
+    async function ensureVoiceConsent() {
+        const v = readVoiceSample();
+        if (!v) return false;
+        if (voiceConsented(v)) return true;
+        if (!(await askVoiceConsent())) return false;
+        try { localStorage.setItem(VOICE_KEY, JSON.stringify({ ...v, consent: voiceConsentGiven })); } catch (err) { return false; }
+        return true;
+    }
 
     // The microphone frames, as they go to the transcriber, kept for the last two minutes.
     const voiceTap = {
@@ -2812,7 +2991,7 @@
 
     async function checkVoices(batch, from, to) {
         const voice = readVoiceSample();
-        if (!voice) return;
+        if (!voiceConsented(voice)) return;
         const pcm = voiceTap.slice16k(from, to);
         if (pcm.length < IMPROVE_RATE * 1.5) { for (const seg of batch) seg.voice = 'unsure'; return; }
         voiceRunning = true;
@@ -2822,6 +3001,7 @@
             const form = new FormData();
             form.append('audio', wavBlob(pcm), 'stretch.wav');
             form.append('sample', voice.sample);
+            form.append('voiceConsent', 'true');
             const { resp, data } = await postLane(voiceUrl, form, 70000);
             if (epoch !== sessionEpoch) return;
             if (resp.status === 404) { voiceUnsupported = true; return; }
@@ -2904,7 +3084,7 @@
         $('voice-panel').hidden = !on;
         const v = readVoiceSample();
         $('voice-status').textContent = v
-            ? `Your voice sample: ${v.seconds.toFixed(1)} seconds, recorded ${new Date(v.at).toLocaleDateString([], { month: 'short', day: 'numeric' })}.`
+            ? `Your voice sample: ${v.seconds.toFixed(1)} seconds, recorded ${new Date(v.at).toLocaleDateString([], { month: 'short', day: 'numeric' })}.${voiceConsented(v) ? '' : ' It isn’t used until you consent to a voice profile.'}`
             : 'No voice sample yet.';
         $('voice-script').hidden = Boolean(v);
         $('voice-record').textContent = v ? 'Record Again' : 'Record Sample';
@@ -2964,6 +3144,13 @@
             if (Date.now() - voiceRecording.started > 3000) voiceRecording.stop();
             return;
         }
+        // The profile is made only with consent: asked before the first sample, and kept with it.
+        const before = readVoiceSample();
+        const consent = voiceConsented(before) ? before.consent : voiceConsentGiven;
+        if (!consent && !(await askVoiceConsent())) {
+            voiceResult('No sample was recorded. Recognising your voice needs your consent.', 'bad');
+            return;
+        }
         voiceResult('Recording — read the sentence aloud. Press again to stop.');
         try {
             let pcm = trimQuiet(await recordMic(VOICE_RECORD_S, button, 'Recording'));
@@ -2976,7 +3163,7 @@
             if (seconds > VOICE_SAMPLE_S[1]) pcm = pcm.subarray(0, Math.round(VOICE_SAMPLE_S[1] * IMPROVE_RATE));
             const sample = await blobDataUrl(wavBlob(pcm));
             try {
-                localStorage.setItem(VOICE_KEY, JSON.stringify({ sample, seconds: Math.min(seconds, VOICE_SAMPLE_S[1]), at: Date.now() }));
+                localStorage.setItem(VOICE_KEY, JSON.stringify({ sample, seconds: Math.min(seconds, VOICE_SAMPLE_S[1]), at: Date.now(), consent: consent || voiceConsentGiven }));
             } catch (err) {
                 voiceResult('This browser’s storage is full or blocked, so the sample couldn’t be kept.', 'bad');
                 return;
@@ -2992,8 +3179,9 @@
 
     // A fresh recording, checked against the sample by the same model the meeting uses.
     async function testVoiceSample() {
+        if (!readVoiceSample() || voiceRecording) return;
+        if (!(await ensureVoiceConsent())) { voiceResult('The sample isn’t used without your consent.', 'bad'); return; }
         const voice = readVoiceSample();
-        if (!voice || voiceRecording) return;
         const button = $('voice-test');
         voiceResult('Say anything for a few seconds…');
         try {
@@ -3004,6 +3192,7 @@
             const form = new FormData();
             form.append('audio', wavBlob(pcm), 'test.wav');
             form.append('sample', voice.sample);
+            form.append('voiceConsent', 'true');
             const resp = await apiFetch(voiceUrl, { method: 'POST', body: form });
             const data = await resp.json().catch(() => ({}));
             if (!resp.ok) { voiceResult(data.error || 'The check didn’t work just now. Try again in a moment.', 'bad'); return; }
@@ -5710,7 +5899,25 @@ if (m.type === 'close') {
         if (joined.length > MATERIALS_MAX) $('materials-count').textContent += ' — the rest was cut off';
     }
 
+    // What has to be agreed before a session listens: the voice profile, when "Recognise my
+    // voice" is on, and that the people in the meeting know it's being recorded or transcribed.
+    // False when the user backed out (the brief stays open); a declined voice profile turns
+    // recognising their voice off and the session goes ahead without it.
+    async function confirmBeforeListening() {
+        if (session.voiceId && readVoiceSample() && !(await ensureVoiceConsent())) {
+            session.voiceId = false;
+            $('setup-voice').checked = false;
+            reflectVoicePanel();
+            persistSession();
+            toast('“Recognise my voice” is off');
+        }
+        if (session.record) return confirmRecording('record');
+        if (session.tabAudio) return confirmRecording('tab');
+        return true;
+    }
+
     async function beginSession() {
+        if (!(await ensureAgreement())) return;
         session.objective = $('setup-objective').value.trim();
         session.type = KINDS[$('setup-type').value] ? $('setup-type').value : 'general';
         session.role = $('setup-role').value.replace(/\s+/g, ' ').trim().slice(0, 200);
@@ -5743,14 +5950,31 @@ if (m.type === 'close') {
         // list of them — so it doubles as transcription biasing at no extra cost.
         session.keywords = [...new Set([...session.keywords, ...session.roster])];
         persistSession();
-        closeSetup();
-        // A recording was chosen: read it, rather than listen.
+        // A recording was chosen: read it, rather than listen. The people in it should have known
+        // it was being recorded; whether their voices may be matched is the user's to say.
         if (pickedRecording && !segments.length) {
+            if (session.voiceId && !(await ensureVoiceConsent())) {
+                session.voiceId = false;
+                $('setup-voice').checked = false;
+                reflectVoicePanel();
+                persistSession();
+            }
+            const { ok, checked } = await askConsent({
+                title: 'Reading a Recording',
+                body: ['Everyone in this recording knew it was being recorded and agreed where the law requires it.', OTHERS_NOTE],
+                checks: [{ label: OTHERS_CHECK }],
+                confirm: 'Continue',
+            });
+            if (!ok) return;
+            recordingOkEpoch = sessionEpoch;
             const file = pickedRecording;
             pickedRecording = null;
-            runRecording(file);
+            closeSetup();
+            runRecording(file, { others: checked[0] });
             return;
         }
+        if (!(await confirmBeforeListening())) return;
+        closeSetup();
         await startListening();
     }
 
@@ -6170,10 +6394,11 @@ if (m.type === 'close') {
     }
 
     // ---------- wiring ----------
-    startBtn.addEventListener('click', () => {
+    startBtn.addEventListener('click', async () => {
+        if (!(await ensureAgreement())) return;
         // The brief is already set for a session in progress — continuing shouldn't
         // make you walk back through the modal.
-        if (segments.length) startListening();
+        if (segments.length) { if (await confirmBeforeListening()) startListening(); }
         else openSetup();
     });
     briefBtn.addEventListener('click', openSetup);
@@ -6348,6 +6573,7 @@ if (m.type === 'close') {
     });
     $('voice-delete').addEventListener('click', () => {
         try { localStorage.removeItem(VOICE_KEY); } catch (err) { /* ignore */ }
+        voiceConsentGiven = null;
         voiceResult('Deleted.');
         reflectVoicePanel();
     });
@@ -7211,7 +7437,10 @@ if (m.type === 'close') {
     // running out mid-meeting says so in a bar above the panels — the transcript and everything
     // else stay put.
     const billingUrl = `${API_BASE}/api/reverb/billing`;
-    const PRICES = { month: { price: '$29', per: 'a month' }, year: { price: '$290', per: 'a year' } };
+    const PRICES = {
+        month: { price: '$29', per: 'a month', renewal: 'US$29 a month (plus any sales tax or VAT), charged today and on the same date each month until you cancel.' },
+        year: { price: '$290', per: 'a year', renewal: 'US$290 a year (plus any sales tax or VAT), charged today and on the same date each year until you cancel.' },
+    };
     const HOUR_PRICE = 3;
     const MAX_QTY = 50;
     const billing = {
@@ -7334,7 +7563,7 @@ if (m.type === 'close') {
         else if (pro && me.periodEnd) foot.push(`Renews on ${shortDate(me.periodEnd)}.`);
         if (pro && me.monthlyResetsAt) foot.push(`Monthly hours start again on ${shortDate(me.monthlyResetsAt)}; unused ones don’t carry over.`);
         if (!pro) foot.push('Your free hours are to try ReVerb, and don’t renew.');
-        if (left.purchased > 0) foot.push('Bought hours never expire, and are used after your monthly hours.');
+        if (left.purchased > 0) foot.push('Bought hours don’t expire while ReVerb is offered and your account is open, and are used after your monthly hours.');
         $('plan-foot').textContent = foot.join(' ');
 
         const alert = $('plan-alert');
@@ -7357,15 +7586,18 @@ if (m.type === 'close') {
         $('plan-price').textContent = PRICES[billing.interval].price;
         $('plan-per').textContent = PRICES[billing.interval].per;
         $('plan-save').hidden = billing.interval !== 'year';
+        // What the subscription commits to, right above the button that starts it.
+        $('plan-renewal').textContent = `${PRICES[billing.interval].renewal} Cancel any time in Manage Billing; that stops the next renewal.`;
         $('plan-perk-hours').textContent = `${plans.proHoursPerMonth} hours of meetings every month${billing.interval === 'year' ? ', all year' : ''}`;
 
         $('plan-hours-note').textContent = pro
-            ? 'Bought hours never expire, and are used after your monthly hours.'
-            : 'Bought hours never expire. Pro is better value if you meet often.';
+            ? 'Used after your monthly hours.'
+            : 'Pro is better value if you meet often.';
         $('plan-qty').textContent = String(billing.qty);
         $('plan-qty-down').disabled = billing.qty <= 1;
         $('plan-qty-up').disabled = billing.qty >= MAX_QTY;
         $('plan-buy-btn').textContent = `Buy ${hoursWord(billing.qty)} · $${billing.qty * HOUR_PRICE}`;
+        $('plan-hours-terms').textContent = `One-time purchase of ${billing.qty} hour${billing.qty === 1 ? '' : 's'} at US$${HOUR_PRICE} each (plus any sales tax or VAT). Hours don’t expire while ReVerb is offered and your account is open.`;
 
         $('plan-manage').hidden = !me.canManage;
     }
@@ -7405,7 +7637,8 @@ if (m.type === 'close') {
         // the server has made the checkout.
         const win = window.open('', '_blank');
         try {
-            const body = kind === 'hours' ? { kind: 'hours', quantity: billing.qty } : { kind: 'pro', interval: billing.interval };
+            // `terms`: the version of the terms the sheet showed, recorded with the purchase.
+            const body = kind === 'hours' ? { kind: 'hours', quantity: billing.qty, terms: TERMS_VERSION } : { kind: 'pro', interval: billing.interval, terms: TERMS_VERSION };
             const r = await apiFetch(`${billingUrl}/checkout`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
             const d = await r.json().catch(() => ({}));
             if (!r.ok || !d.url) throw new Error(d.error || 'no link');
@@ -7615,4 +7848,7 @@ if (m.type === 'close') {
     if (!WebSpeechProvider.supported) {
         errorEl.textContent = 'This browser has no built-in speech recognition — start a session with high-accuracy transcription enabled.';
     }
+
+    // First use in this browser, or new terms: the agreement comes up before anything else.
+    ensureAgreement();
 })();
