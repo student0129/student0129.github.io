@@ -168,7 +168,8 @@
       entries, and goals. Each record holds the event type, the time, the account it relates to,
       and the IP address the request came from; a record of a change also holds the previous and
       new values of the fields that changed. We use these records only to secure accounts,
-      investigate suspicious activity, and meet our legal obligations.
+      investigate suspicious activity, and meet our legal obligations. We delete
+      each one 30 days after it was made.
     </p>
 
     <h3>Notifications</h3>
@@ -458,7 +459,7 @@
           </tr>
           <tr>
             <td>Security audit records</td>
-            <td>Retained for account security and legal compliance; when you delete your account, the account reference, the IP address, and any recorded values are cleared</td>
+            <td>30 days, then deleted; when you delete your account, the account reference, the IP address, and any recorded values are cleared straight away</td>
           </tr>
           <tr>
             <td>Records we are legally required to keep</td>
@@ -498,9 +499,9 @@
     </p>
     <p>
       Two narrow exceptions, both required to run the service responsibly. Residual copies may
-      persist for a limited period in encrypted backups, from which they are overwritten on our
-      normal backup cycle. And our security audit records — sign-ins, password changes, the
-      deletion itself — are kept for fraud prevention and legal compliance, but the link to you is
+      persist in encrypted backups for up to 30 days, after which those backups are deleted. And our
+      security audit records — sign-ins, password changes, the deletion itself — are kept for up to
+      30 days for fraud prevention and legal compliance, but the link to you is
       severed at the moment of deletion: the account reference, the IP address, and any recorded
       values are cleared, leaving a dated event and nothing that identifies you.
     </p>
