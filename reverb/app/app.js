@@ -1128,6 +1128,10 @@
     // terms change (TERMS_VERSION). Kept in this browser, with when it was given; the version also
     // goes with a checkout, to the server, so a purchase records the terms it was made under.
     const TERMS_VERSION = '2026-12-12';
+    // The terms page's own date, recorded with each purchase: what was in force when it was made. A
+    // change that isn't material (14 Dec: promotion codes, which only bind people who use one) moves
+    // this without asking everyone to agree again; a material one moves TERMS_VERSION too.
+    const TERMS_PAGE_VERSION = '2026-12-14';
     const TERMS_KEY = 'reverb.terms';               // { version, at }
     let agreedThisVisit = false;                    // storage blocked: asked once a visit, not at every Start
     let agreementAsk = null;
@@ -7740,7 +7744,7 @@ if (m.type === 'close') {
         const win = window.open('', '_blank');
         try {
             // `terms`: the version of the terms the sheet showed, recorded with the purchase.
-            const body = kind === 'hours' ? { kind: 'hours', quantity: billing.qty, terms: TERMS_VERSION } : { kind: 'pro', interval: billing.interval, terms: TERMS_VERSION };
+            const body = kind === 'hours' ? { kind: 'hours', quantity: billing.qty, terms: TERMS_PAGE_VERSION } : { kind: 'pro', interval: billing.interval, terms: TERMS_PAGE_VERSION };
             // A promotion code: Paddle's, checked and applied by the server.
             const code = $('plan-code-box').hidden ? '' : $('plan-code').value.trim().toUpperCase();
             if (code) body.code = code;
