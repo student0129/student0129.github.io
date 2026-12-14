@@ -13,7 +13,8 @@
     const stateUrl = `${API_BASE}/api/reverb/state`;
     const speakersUrl = `${API_BASE}/api/reverb/speakers`;
     const sweepUrl = `${API_BASE}/api/reverb/sweep`;
-    const questionsUrl = `${API_BASE}/api/reverb/questions`;
+    const questionsUrl = `${API_BASE}/api/reverb/questions`;   // questions only: servers from before "Your move"
+    const movesUrl = `${API_BASE}/api/reverb/moves`;
     const voiceUrl = `${API_BASE}/api/reverb/voice`;
     const outcomeUrl = `${API_BASE}/api/reverb/outcome`;
     const chatUrl = `${API_BASE}/api/reverb/chat`;
@@ -151,7 +152,7 @@
         factcheck:     { label: 'Fact check',   cooldown: 45000,  utterance: true },
         contradiction: { label: 'Conflict',     cooldown: 150000, utterance: true },
         gap:           { label: 'Dig deeper',   cooldown: 180000, utterance: true },
-        ask:           { label: 'Ask this',     cooldown: 180000, utterance: true, sweep: true },
+        ask:           { label: 'Ask this', filter: 'Your move', cooldown: 180000, utterance: true, sweep: true },
         action:        { label: 'Action',       cooldown: 0,      utterance: true },
         unanswered:    { label: 'Unanswered',   cooldown: 120000, sweep: true },
         loop:          { label: 'Going round',  cooldown: 300000, sweep: true },
@@ -190,15 +191,16 @@
     const SWEEP_CONTEXT_CHARS = 9000;    // ~8 minutes of speech
     const SWEEP_TIMEOUT_MS = 45000;      // the server allows the call 40s
 
-    // --- Suggested questions ---
-    // Looked for again about every minute of real talk, and sooner when none is open. Few and good
-    // beats many: a look adds at most one card, and the server only passes questions it scores highly.
-    // Before anyone speaks, openers — but only from what the brief says.
-    const QUESTIONS_INTERVAL_MS = 60 * 1000;
-    const QUESTIONS_MIN_NEW_CHARS = 500;
-    const QUESTIONS_REFILL_MS = 40 * 1000;
-    const QUESTIONS_REFILL_CHARS = 300;
-    const QUESTIONS_MAX_OPEN = 2;        // open question cards at once; the oldest is quieted past this
+    // --- Your move (what to say next) ---
+    // The one most useful thing to say next: a point, a pushback, a line that steers, or a question
+    // when that's the best move. It used to look every minute and was mostly questions; now it looks
+    // when the conversation gives it a reason — a new topic, or a stall the sweep saw — and otherwise
+    // only every few minutes, and one suggestion is open at a time. Before anyone speaks, openers.
+    const QUESTIONS_INTERVAL_MS = 3 * 60 * 1000;     // with no reason, at most this often
+    const QUESTIONS_MIN_NEW_CHARS = 900;
+    const QUESTIONS_MOMENT_MS = 75 * 1000;           // with a reason (a new topic, a stall), this soon
+    const QUESTIONS_MOMENT_CHARS = 300;
+    const QUESTIONS_MAX_OPEN = 1;        // open at once; a newer one quiets the older as Earlier
     const QUESTIONS_CONTEXT_CHARS = 30000;   // ~25 minutes of speech
     const QUESTIONS_TIMEOUT_MS = 45000;      // the server allows the call 40s
 
@@ -426,7 +428,7 @@
         noiseFloor: null, threshold: null, wakeLock: 'not requested',
         statePasses: 0, stateFulls: 0, stateFails: 0,
         speakerRuns: 0, speakerFails: 0,
-        questions: 0, questionRuns: 0, questionFails: 0,
+        questions: 0, questionRuns: 0, questionFails: 0, moves: {},   // moves: "Your move" cards by kind
         voiceChecks: 0, voiceFails: 0, voiceYou: 0,
     });
     const stats = freshStats();
@@ -1809,7 +1811,7 @@
     function renderTypeFilters() {
         typeFilters.replaceChildren();
         for (const type of CARD_TYPE_ORDER) {
-            const btn = el('button', 'type-filter', CARD_TYPE_UI[type].label);
+            const btn = el('button', 'type-filter', CARD_TYPE_UI[type].filter || CARD_TYPE_UI[type].label);
             btn.dataset.type = type;
             btn.type = 'button';
             btn.setAttribute('aria-pressed', String(enabledTypes.has(type)));
@@ -2398,6 +2400,8 @@
 
             for (const title of data.resolved || []) markResolved(title);
             for (const c of data.cards || []) showSweepCard(c);
+            // A stall the sweep saw is a reason to look for what to say now.
+            if ((data.cards || []).some((c) => c && MOVE_MOMENT_TYPES.has(c.type))) movesMoment = true;
         } catch (err) {
             if (epoch !== sessionEpoch) return;
             stats.sweepFails++;
@@ -2422,8 +2426,10 @@
         startCooldown({ type: c.type });
     }
 
-    function askLine(question) {
-        return `<p class="card-ask"><span class="card-ask-label">Ask</span>${escapeHtmlText(question)}</p>`;
+    // The sweep's line to say: a question, or a proposal that moves the room ("Let's go with X…").
+    function askLine(line) {
+        const label = /\?\s*["”’)]?\s*$/.test(line.trim()) ? 'Ask' : 'Say';
+        return `<p class="card-ask"><span class="card-ask-label">${label}</span>${escapeHtmlText(line)}</p>`;
     }
 
     // The sweep saw the room deal with something a card raised. The card stays, as a record,
@@ -2441,24 +2447,33 @@
     }
 
 
-    // ---------- suggested questions ----------
-    // Every half-minute or so of talk, ReVerb reads the recent stretch as a whole and asks what is
-    // most worth asking next, for this person in this kind of meeting. Each new question becomes an
-    // "Ask this" card, alongside the ones the card lane raises from a single line, and the filters
-    // treat them alike. Asked or Skip settles a question for good. One the room asked anyway is
-    // marked Asked, and one a later look passed over is quieted as Earlier rather than removed, so
-    // the panel stays a record of the meeting. Before anyone speaks, it offers openers.
-    const askNext = { open: [], asked: [], skipped: [], earlier: [] };   // open: { text, kind, why, to, card }
+    // ---------- your move ----------
+    // When the conversation gives a reason (a new topic, a stall the sweep saw), and otherwise every
+    // few minutes of talk, ReVerb reads the recent stretch as a whole and picks the one most useful
+    // thing the user could say next: a point to make (and what it rests on), a pushback, a line that
+    // steers the room, or a question when that's the best move. Each becomes a card of the "ask"
+    // type (filtered as "Your move"), alongside the questions the card lane raises from a single
+    // line. Said/Asked or Skip settles it for good; one the room said anyway is marked, and one a
+    // later look replaced is quieted as Earlier rather than removed. Before anyone speaks, openers.
+    const askNext = { open: [], asked: [], skipped: [], earlier: [] };   // open: { text, kind, why, to, card }; asked = said or asked
     let questionsRunning = false, lastQuestionsAt = 0, charsSinceQuestions = 0, questionsUnsupported = false;
+    let movesUnsupported = false;   // a server from before /reverb/moves: ask for questions instead
+    let movesMoment = false;        // the conversation gave a reason to look sooner
+    const MOVE_MOMENT_TYPES = new Set(['loop', 'drift', 'confirm', 'unanswered', 'talkpast']);
+    const MOVE_CHIP = { point: 'Say this', counter: 'Push back', steer: 'Steer', opener: 'To open' };
     const QUESTION_KIND_LABEL = {
         clarify: 'Clarify', probe: 'Dig in', 'follow-up': 'Follow up', challenge: 'Challenge',
         connect: 'Connect', 'next-step': 'Next step', opener: 'To open',
     };
     const normQuestion = (t) => String(t).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
     const questionsOn = () => enabledTypes.has('ask') && !questionsUnsupported;
+    const currentTopicName = (st) => {
+        const topics = st && Array.isArray(st.topics) ? st.topics.filter((t) => t && t.name) : [];
+        return topics.length ? String(topics[topics.length - 1].name) : '';
+    };
 
-    // What the card lane is told is already on screen: the cards, and the open questions, so a
-    // card from a single line doesn't repeat a question already suggested.
+    // What the card lane is told is already on screen: the cards, and the open suggestions, so a
+    // card from a single line doesn't repeat one.
     function onScreen() {
         return [...answeredTitles.slice(-ANSWERED_MEMORY), ...askNext.open.map((q) => ({ type: 'ask', title: q.text }))];
     }
@@ -2466,8 +2481,8 @@
     function maybeRunQuestions() {
         if (questionsRunning || !questionsOn() || !lanesLive()) return;
         const since = lanesNow() - lastQuestionsAt;
-        if (charsSinceQuestions >= QUESTIONS_MIN_NEW_CHARS && since >= QUESTIONS_INTERVAL_MS) runQuestions();
-        else if (!askNext.open.length && charsSinceQuestions >= QUESTIONS_REFILL_CHARS && since >= QUESTIONS_REFILL_MS) runQuestions();
+        if (movesMoment && charsSinceQuestions >= QUESTIONS_MOMENT_CHARS && since >= QUESTIONS_MOMENT_MS) runQuestions();
+        else if (charsSinceQuestions >= QUESTIONS_MIN_NEW_CHARS && since >= QUESTIONS_INTERVAL_MS) runQuestions();
     }
 
     async function runQuestions(opts) {
@@ -2477,49 +2492,60 @@
         lastQuestionsAt = lanesNow();
         const spent = charsSinceQuestions;
         charsSinceQuestions = 0;
+        movesMoment = false;
         stats.questionRuns++;
         reflectQuestionsButton();
 
         const transcript = tailAtLine(segments.length ? attributedTranscript(0, { timed: true }) : '', QUESTIONS_CONTEXT_CHARS);
         const opening = transcript.length < 200;
+        const common = {
+            transcript,
+            session: briefForServer(),
+            state: meetingState,
+            answered: answeredTitles.slice(-ANSWERED_MEMORY),
+            shown: askNext.open.map((q) => q.text),
+            skipped: askNext.skipped.slice(-20),
+            earlier: askNext.earlier.slice(-20),
+        };
 
         const epoch = sessionEpoch;
         try {
-            const { resp, data } = await postLane(questionsUrl, {
-                transcript,
-                session: briefForServer(),
-                state: meetingState,
-                answered: answeredTitles.slice(-ANSWERED_MEMORY),
-                shown: askNext.open.map((q) => q.text),
-                asked: askNext.asked.slice(-30),
-                skipped: askNext.skipped.slice(-20),
-                earlier: askNext.earlier.slice(-20),
-            }, QUESTIONS_TIMEOUT_MS);
+            let { resp, data } = movesUnsupported
+                ? { resp: { status: 404 }, data: {} }
+                : await postLane(movesUrl, { ...common, said: askNext.asked.slice(-30) }, QUESTIONS_TIMEOUT_MS);
             if (epoch !== sessionEpoch) return;
-            // A server from before suggested questions existed. Stop asking rather than fail every time.
-            if (resp.status === 404) { questionsUnsupported = true; return; }
+            // A server from before "Your move": questions only, as before.
+            if (resp.status === 404) {
+                movesUnsupported = true;
+                ({ resp, data } = await postLane(questionsUrl, { ...common, asked: askNext.asked.slice(-30) }, QUESTIONS_TIMEOUT_MS));
+                if (epoch !== sessionEpoch) return;
+                if (resp.status === 404) { questionsUnsupported = true; return; }
+            }
             if (!resp.ok) throw new Error(data.error || `server ${resp.status}`);
             applyQuestions(data, { opening, manual });
         } catch (err) {
             if (epoch !== sessionEpoch) return;
             stats.questionFails++;
             charsSinceQuestions += spent;   // the next look reads this stretch too
-            if (manual) toast('Couldn’t get questions just now');
-            console.error('ReVerb questions error:', err);
+            if (manual) toast('Couldn’t get a suggestion just now');
+            console.error('ReVerb moves error:', err);
         } finally {
             questionsRunning = false;
             reflectQuestionsButton();
         }
     }
 
+    // { moves } from /reverb/moves, or { questions } from a server from before it.
     function applyQuestions(data, opts) {
         const done = new Set((Array.isArray(data.done) ? data.done : []).map(normQuestion));
         for (const q of [...askNext.open]) if (done.has(normQuestion(q.text))) settleQuestion(q, 'room');
 
+        const incoming = Array.isArray(data.moves) ? data.moves
+            : (Array.isArray(data.questions) ? data.questions : []).map((q) => ({ ...q, kind: q.kind === 'opener' ? 'opener' : 'question', questionKind: q.kind }));
         const settled = new Set([...askNext.asked, ...askNext.skipped].map(normQuestion));
         const keep = new Set();
         const fresh = [];
-        for (const q of Array.isArray(data.questions) ? data.questions : []) {
+        for (const q of incoming) {
             if (!q || typeof q.text !== 'string' || !q.text.trim()) continue;
             const key = normQuestion(q.text);
             const open = askNext.open.find((o) => normQuestion(o.text) === key);
@@ -2530,10 +2556,11 @@
         for (const q of [...askNext.open]) if (!keep.has(q)) settleQuestion(q, 'earlier');
 
         // One new card a look (two openers), the best; the rest can come next time if still good.
-        const adding = fresh.slice(0, opts && opts.opening ? 2 : 1);
+        const opening = Boolean(opts && opts.opening);
+        const adding = fresh.slice(0, opening ? 2 : 1);
         for (const q of adding.reverse()) showQuestionCard(q);
-        while (askNext.open.length > QUESTIONS_MAX_OPEN) settleQuestion(askNext.open[0], 'earlier');
-        if (opts && opts.manual && !adding.length) toast(askNext.open.length ? 'Nothing better to ask yet' : 'No questions worth asking yet');
+        while (askNext.open.length > (opening ? 2 : QUESTIONS_MAX_OPEN)) settleQuestion(askNext.open[0], 'earlier');
+        if (opts && opts.manual && !adding.length) toast(askNext.open.length ? 'Nothing better to say yet' : 'Nothing worth saying yet — keep listening');
 
         askNext.asked = askNext.asked.slice(-60);
         askNext.skipped = askNext.skipped.slice(-40);
@@ -2541,18 +2568,23 @@
         persistTranscript();
     }
 
-    // The question is the card's headline; who to ask, the kind of question and why sit around it.
+    // The words to say are the card's headline; the kind of move, who it's for, why and what it
+    // rests on sit around them.
     function showQuestionCard(q) {
+        const kind = q.kind || 'question';
+        const said = kind !== 'question' && !(kind === 'opener' && /\?\s*$/.test(q.text.trim()));
         const card = placeCard(++cardOrder);
-        renderSkeleton(card, { type: 'ask', title: q.text.trim(), to: q.to || '' });
-        const kind = QUESTION_KIND_LABEL[q.kind];
-        if (kind) card.querySelector('.card-chip').after(el('span', 'card-kind', kind));
+        renderSkeleton(card, { type: 'ask', title: q.text.trim(), to: q.to || '', chip: MOVE_CHIP[kind] || 'Ask this', said });
+        const sub = QUESTION_KIND_LABEL[q.questionKind];
+        if (sub && kind === 'question') card.querySelector('.card-chip').after(el('span', 'card-kind', sub));
         const gist = card.querySelector('.card-gist');
         gist.replaceChildren();
         if (q.why) gist.append(el('p', 'card-why', q.why));
-        askNext.open.push({ text: q.text.trim(), kind: q.kind || 'probe', why: q.why || '', to: q.to || '', card });
+        if (q.basis) gist.append(el('p', 'card-basis', `From ${q.basis.replace(/^from\s+/i, '')}`));
+        askNext.open.push({ text: q.text.trim(), kind, why: q.why || '', to: q.to || '', card, said });
         bumpStat('cards', 'ask');
         stats.questions++;
+        bumpStat('moves', kind);
     }
 
     function markQuestionCard(card, label) {
@@ -2564,7 +2596,8 @@
         (card.querySelector('.card-kind') || card.querySelector('.card-chip')).after(mark);
     }
 
-    // how: 'asked' (by the user), 'room' (asked by someone, or answered, anyway), 'skipped', 'earlier'.
+    // how: 'asked' (said or asked by the user), 'room' (said or asked by someone, or settled, anyway),
+    // 'skipped', 'earlier'.
     function settleQuestion(q, how) {
         askNext.open = askNext.open.filter((o) => o !== q);
         if (how === 'skipped') {
@@ -2574,11 +2607,11 @@
             return;
         }
         (how === 'earlier' ? askNext.earlier : askNext.asked).push(q.text);
-        markQuestionCard(q.card, how === 'earlier' ? 'Earlier' : 'Asked');
+        markQuestionCard(q.card, how === 'earlier' ? 'Earlier' : q.said ? 'Said' : 'Asked');
     }
 
-    // Asked or Skip, on any "Ask this" card: a suggested question, or one the card lane raised from
-    // a single line (whose question is the bold line of its answer).
+    // Said/Asked or Skip, on any "ask" card: a suggested move, or a question the card lane raised
+    // from a single line (whose question is the bold line of its answer).
     function onAskAct(card, act) {
         const q = askNext.open.find((o) => o.card === card);
         if (q) settleQuestion(q, act === 'asked' ? 'asked' : 'skipped');
@@ -2600,13 +2633,13 @@
         maybeRunQuestions();
     }
 
-    // "Suggest Questions", beside Filters: there whenever a meeting is on screen and the "Ask this"
-    // cards aren't muted.
+    // "What Should I Say?", beside Filters: there whenever a meeting is on screen and "Your move"
+    // isn't muted.
     function reflectQuestionsButton() {
         const button = $('questions-refresh');
         button.hidden = !questionsOn() || !(isListening || segments.length);
         button.disabled = questionsRunning;
-        button.textContent = questionsRunning ? 'Thinking…' : 'Suggest Questions';
+        button.textContent = questionsRunning ? 'Thinking…' : 'What Should I Say?';
     }
 
     // How far the meeting has got through what its kind of meeting needs, on the summary bar.
@@ -3258,7 +3291,9 @@
                 if (data.modelUnavailable) errorEl.textContent = data.error;
                 throw new Error(data.error || `server ${resp.status}`);
             }
+            const topicBefore = currentTopicName(meetingState);
             meetingState = data;
+            if (topicBefore && currentTopicName(meetingState) && currentTopicName(meetingState) !== topicBefore) movesMoment = true;
             lastStateSegment = upTo;
             statePasses++;
             stats.statePasses++;
@@ -4624,7 +4659,7 @@
             `  held to hear what came next ${stats.held} · of those dropped because the room covered it ${stats.heldDropped}`,
             `  sweeps ${stats.sweeps} (${stats.sweepFails} failed) · cards the room later addressed ${stats.resolved}`,
             `  your voice: ${session.voiceId ? `${stats.voiceChecks} checks (${stats.voiceFails} failed) · ${stats.voiceYou} lines recognised as yours` : 'off'}`,
-            `  suggested questions: ${stats.questionRuns} looks (${stats.questionFails} failed) · ${stats.questions} suggested · ${askNext.asked.length} asked · ${askNext.skipped.length} skipped`,
+            `  your move: ${stats.questionRuns} looks (${stats.questionFails} failed) · ${stats.questions} suggested (${Object.entries(stats.moves || {}).map(([k, n]) => `${n} ${k}`).join(', ') || 'none'}) · ${askNext.asked.length} said or asked · ${askNext.skipped.length} skipped`,
             `  → a held card dropped is a card that would have been noise; if that is most`,
             `    of them, the hold is earning its delay.`,
             `  feedback: useful ${stats.useful} · not useful ${stats.notUseful} · bias now ${tally(typeBias, cardLabel)}`,
@@ -4726,7 +4761,7 @@
         const isAsk = meta.type === 'ask';
         const foot = isAsk
             ? `<div class="card-ask-actions">
-                        <button type="button" data-ask-act="asked" title="I asked it: don’t suggest it again">Asked</button>
+                        <button type="button" data-ask-act="asked" title="${meta.said ? 'I said it: don’t suggest it again' : 'I asked it: don’t suggest it again'}">${meta.said ? 'Said' : 'Asked'}</button>
                         <button type="button" data-ask-act="skip" title="Not useful: nothing like it will come back">Skip</button>
                     </div>`
             : `<div class="card-feedback">
@@ -4742,7 +4777,7 @@
         card.innerHTML = `
             <div class="flex justify-between items-start gap-2">
                 <div class="min-w-0">
-                    <span class="card-chip">${escapeHtmlText(ui.label)}</span><span class="card-verdict" hidden></span>
+                    <span class="card-chip">${escapeHtmlText(meta.chip || ui.label)}</span><span class="card-verdict" hidden></span>
                     <h3 class="card-title text-lg font-medium mt-1">${escapeHtmlText(title)}</h3>
                 </div>
                 <button data-toggle="collapse" class="p-1 rounded-full text-gray-400 hover:bg-gray-100 flex-shrink-0" aria-label="Collapse card">
