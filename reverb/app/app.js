@@ -7581,6 +7581,17 @@ if (m.type === 'close') {
         const left = me.secondsLeft || { total: 0 };
         const monthlyOnly = pro && !(left.purchased > 0);
         chip.replaceChildren();
+        if (me.unlimited) {
+            // Staff access: Pro, with nothing counted.
+            chip.textContent = 'Pro · Unlimited';
+            chip.dataset.tone = '';
+            chip.title = 'Your plan';
+            chip.setAttribute('aria-label', 'Pro plan with unlimited hours. Open your plan.');
+            chip.hidden = false;
+            if (billing.bar && billing.bar !== 'grace') hideHoursBar();
+            if (!$('plan-modal').classList.contains('hidden')) renderPlanSheet();
+            return;
+        }
         const wide = document.createElement('span');
         wide.className = 'when-wide';
         wide.textContent = `${pro ? 'Pro' : 'Free'} · `;
@@ -7609,6 +7620,19 @@ if (m.type === 'close') {
         const plans = me.plans || { freeHours: 2, proHoursPerMonth: 10 };
         $('plan-who').textContent = `Signed in as ${me.email}.`;
         $('plan-test').hidden = !(me.checkout && me.checkout.environment === 'sandbox');
+        if (me.unlimited) {
+            $('plan-name').textContent = 'Pro';
+            $('plan-badge').textContent = 'Staff';
+            $('plan-badge').dataset.tone = '';
+            $('plan-left').replaceChildren('Unlimited', Object.assign(document.createElement('small'), { textContent: 'hours' }));
+            $('plan-meter').hidden = true;
+            for (const id of ['plan-row-monthly', 'plan-row-free', 'plan-row-bought', 'plan-upgrade', 'plan-hours', 'plan-manage', 'plan-code-section', 'plan-alert']) $(id).hidden = true;
+            $('plan-foot').textContent = 'Your account has staff access: every feature, including sync, with unlimited hours and nothing to pay.';
+            return;
+        }
+        $('plan-meter').hidden = false;
+        $('plan-code-section').hidden = false;
+        $('plan-hours').hidden = false;
         $('plan-name').textContent = pro ? `Pro${me.interval === 'year' ? ' · Yearly' : me.interval === 'month' ? ' · Monthly' : ''}` : 'Free';
         const badge = $('plan-badge');
         const statusLabel = { past_due: 'Payment Due', paused: 'Paused', trialing: 'Trial', canceled: 'Canceled' }[me.status];
@@ -7673,6 +7697,13 @@ if (m.type === 'close') {
         $('plan-manage').hidden = !me.canManage;
     }
 
+    const CODE_NOTE = 'Applied when you choose Upgrade or Buy below. Paddle shows the discount before you pay.';
+    function codeNote(text, tone) {
+        const note = $('plan-code-note');
+        note.textContent = text || CODE_NOTE;
+        note.dataset.tone = tone || '';
+    }
+
     function planStatus(text, tone) {
         const el = $('plan-status');
         el.textContent = text || '';
@@ -7710,8 +7741,19 @@ if (m.type === 'close') {
         try {
             // `terms`: the version of the terms the sheet showed, recorded with the purchase.
             const body = kind === 'hours' ? { kind: 'hours', quantity: billing.qty, terms: TERMS_VERSION } : { kind: 'pro', interval: billing.interval, terms: TERMS_VERSION };
+            // A promotion code: Paddle's, checked and applied by the server.
+            const code = $('plan-code-box').hidden ? '' : $('plan-code').value.trim().toUpperCase();
+            if (code) body.code = code;
+            codeNote('');
             const r = await apiFetch(`${billingUrl}/checkout`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
             const d = await r.json().catch(() => ({}));
+            if (r.status === 400 && d.code === 'bad_code') {
+                if (win) win.close();
+                planStatus('');
+                codeNote(d.error || 'That code isn’t valid for this purchase.', 'bad');
+                $('plan-code').focus();
+                return;
+            }
             if (!r.ok || !d.url) throw new Error(d.error || 'no link');
             billing.before = { plan: me.plan, purchased: (me.secondsLeft && me.secondsLeft.purchased) || 0 };
             if (win) {
@@ -7878,6 +7920,13 @@ if (m.type === 'close') {
         $('plan-qty-down').addEventListener('click', () => { billing.qty = Math.max(1, billing.qty - 1); renderPlanSheet(); });
         $('plan-qty-up').addEventListener('click', () => { billing.qty = Math.min(MAX_QTY, billing.qty + 1); renderPlanSheet(); });
         $('plan-upgrade-btn').addEventListener('click', () => openCheckout('pro'));
+        $('plan-code-toggle').addEventListener('click', () => {
+            const box = $('plan-code-box');
+            box.hidden = !box.hidden;
+            $('plan-code-toggle').setAttribute('aria-expanded', String(!box.hidden));
+            if (!box.hidden) $('plan-code').focus();
+        });
+        $('plan-code').addEventListener('input', () => { if ($('plan-code-note').dataset.tone) codeNote(''); });
         $('plan-buy-btn').addEventListener('click', () => openCheckout('hours'));
         $('plan-manage-btn').addEventListener('click', manageBilling);
         $('hours-upgrade').addEventListener('click', () => openPlan('upgrade'));

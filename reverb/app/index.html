@@ -1131,6 +1131,13 @@
         }
         .plan-link-row:hover { background: var(--fill); }
         .plan-link-row:disabled { opacity: .5; cursor: default; }
+        .plan-code-group .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+        .plan-code-toggle { background: none; border: 0; padding: .25rem 0; margin-top: .5rem; color: var(--tint, #0a84ff); font-size: .9375rem; cursor: pointer; }
+        .plan-code-toggle:hover { text-decoration: underline; }
+        .plan-code-group input { width: 100%; padding: .7rem .9rem; border: 0; background: transparent; color: var(--label); font: inherit; letter-spacing: .04em; text-transform: uppercase; }
+        .plan-code-group input:focus { outline: 2px solid var(--tint, #0a84ff); outline-offset: -2px; border-radius: inherit; }
+        .plan-code-group input::placeholder { text-transform: none; letter-spacing: 0; color: var(--label-3); }
+        #plan-code-note[data-tone="bad"] { color: var(--danger, #d70015); }
         .plan-link-row::after { content: ''; width: .45rem; height: .45rem; border-right: 2px solid var(--label-4); border-top: 2px solid var(--label-4); transform: rotate(45deg); }
         .plan-legal a { color: var(--tint); }
         @media (pointer: coarse) { .stepper button { width: 2.75rem; height: 2.5rem; } }
@@ -1982,6 +1989,17 @@
                     <div id="plan-row-bought" class="plan-row"><span>Bought hours</span><span id="plan-bought"></span></div>
                 </div>
                 <p id="plan-foot" class="group-foot"></p>
+
+                <section id="plan-code-section" class="plan-section">
+                    <button id="plan-code-toggle" type="button" class="plan-code-toggle" aria-expanded="false" aria-controls="plan-code-box">Have a Promotion Code?</button>
+                    <div id="plan-code-box" hidden>
+                        <div class="group plan-code-group">
+                            <label class="sr-only" for="plan-code">Promotion code</label>
+                            <input id="plan-code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="32" placeholder="Promotion code">
+                        </div>
+                        <p id="plan-code-note" class="group-foot">Applied when you choose Upgrade or Buy below. Paddle shows the discount before you pay.</p>
+                    </div>
+                </section>
 
                 <section id="plan-upgrade" class="plan-section">
                     <div class="group-head"><span>Upgrade to Pro</span></div>
