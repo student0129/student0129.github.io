@@ -7529,6 +7529,8 @@ if (m.type === 'close') {
 
     function formatLeft(seconds) {
         const s = Math.max(0, Number(seconds) || 0);
+        // Staff accounts are reported as a billion seconds: never show that as hours.
+        if (s >= 1e8) return 'Unlimited';
         if (s > 0 && s < 60) return '<1 min';
         if (s < 3600) return `${Math.floor(s / 60)} min`;
         return `${String(Math.floor(s / 360) / 10).replace(/\.0$/, '')} h`;
@@ -7602,9 +7604,9 @@ if (m.type === 'close') {
         const tail = document.createElement('span');
         tail.className = 'when-wide';
         tail.textContent = monthlyOnly ? ' this month' : '';
-        const leftText = left.total > 0 ? `${formatLeft(left.total)} left` : 'No hours left';
+        const leftText = left.total > 0 ? (formatLeft(left.total) === 'Unlimited' ? 'Unlimited' : `${formatLeft(left.total)} left`) : 'No hours left';
         chip.append(wide, leftText, tail);
-        if (!(left.total > 0)) tail.textContent = '';
+        if (!(left.total > 0) || leftText === 'Unlimited') tail.textContent = '';
         chip.dataset.tone = planTone(me);
         chip.title = 'Your plan and hours';
         // Read out as it reads on screen, then what it does.
