@@ -40,7 +40,7 @@
     <p class="label">Legal</p>
     <h1 class="doc__title">Privacy Policy</h1>
     <div class="doc__meta">
-      <span>Last updated: December 12, 2026</span>
+      <span>Last updated: December 16, 2026</span>
       <span>Effective: August 31, 2026</span>
       <span>Applies to: Clarity for iOS (com.promontoryai.Clarity)</span>
     </div>
@@ -178,7 +178,8 @@
       on notifications about score changes or goal reminders, iOS gives the App a push token for your device (an
       identifier Apple issues so that notifications can reach that installation of the App), and
       we store it with your account, together with the App's language and which notifications you
-      chose. We use it only to send the notifications you asked for. When your scores change
+      chose. We use it only to send the notifications you asked for and, if you start a free trial
+      of a yearly plan, a reminder before the trial ends. When your scores change
       overnight because new economic data came in, the notification shows your old and new
       scores; it is delivered to your device through Apple's push notification service.
     </p>
@@ -219,6 +220,20 @@
       combined figures.
     </p>
 
+    <h3>Subscriptions</h3>
+    <p>
+      If you subscribe to Clarity Plus or Premium, Apple processes the payment; we never receive your
+      card or bank details. When you buy, the App gives Apple your Clarity account identifier so that
+      the purchase can be matched to your account. Apple, and the App on your behalf, then send us
+      signed records of your Subscription, which we link to your account: the plan, when it started
+      and when it renews or ends, whether it is in a free trial or set to renew, the renewal price and
+      currency, refunds, and Apple's identifiers for the purchase. We may also ask Apple's App Store
+      Server API for the current state of a Subscription, to correct anything we missed. When you buy
+      in the App, we keep the words the purchase screen showed you, with the App's language, as a
+      record of what you agreed to. Each month we count the questions you ask the assistant and the
+      statements you scan, to apply your plan's limits.
+    </p>
+
     <h2 id="what-we-dont">3. What we don't collect</h2>
     <p>To be explicit, the App does <strong>not</strong>:</p>
     <ul>
@@ -244,6 +259,8 @@
       <li>Generate written explanations and assistant replies about your own figures;</li>
       <li>Present the App in your chosen language;</li>
       <li>Send the notifications you turn on;</li>
+      <li>Apply your plan, including its monthly limits and the features it includes;</li>
+      <li>Send a reminder 3 days before a yearly plan's free trial ends, by email and as a notification on devices where notifications are on;</li>
       <li>Authenticate you and keep your account secure;</li>
       <li>Respond to your requests and provide customer support;</li>
       <li>Detect, prevent, and address technical problems, fraud, abuse, or misuse; and</li>
@@ -327,14 +344,14 @@
           </tr>
           <tr>
             <td>Proton AG</td>
-            <td>Delivery of account emails: address confirmation and password reset</td>
+            <td>Delivery of account emails: address confirmation, password reset, and the reminder before a free trial ends</td>
             <td>Your name and email address</td>
             <td>Switzerland</td>
           </tr>
           <tr>
             <td>Apple Inc.</td>
-            <td>App Store distribution; delivery of the notifications you turn on; and any crash or usage diagnostics you have chosen to share with developers in iOS Settings</td>
-            <td>For notifications, your device's push token and the notification text (your old and new scores). Otherwise governed by Apple's own privacy policy and your iOS settings</td>
+            <td>App Store distribution; processing Subscription payments and telling us their state (App Store Server Notifications and the App Store Server API); delivery of the notifications you turn on; and any crash or usage diagnostics you have chosen to share with developers in iOS Settings</td>
+            <td>For Subscriptions, your Clarity account identifier and Apple's identifiers for the purchase. For notifications, your device's push token and the notification text (your old and new scores). Otherwise governed by Apple's own privacy policy and your iOS settings</td>
             <td>United States</td>
           </tr>
         </tbody>
@@ -452,6 +469,14 @@
           <tr>
             <td>Records of goal reminders sent</td>
             <td>Until you delete the goal or your account</td>
+          </tr>
+          <tr>
+            <td>Subscription records, the words the purchase screen showed you, and monthly assistant and scan counts</td>
+            <td>Until you delete your account</td>
+          </tr>
+          <tr>
+            <td>Apple's notifications about purchases (their type and Apple's identifiers, not your name or email)</td>
+            <td>Kept to recognise one Apple sends twice</td>
           </tr>
           <tr>
             <td>Server diagnostic logs</td>
