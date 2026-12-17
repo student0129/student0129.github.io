@@ -1203,7 +1203,7 @@
             title: 'End This Session?',
             message: `${erases} Save it to Past Meetings to keep the recap and transcript, and ask about it later.`,
             actions: [
-                { label: 'Save and End', style: 'default', run: () => { recapShown = null; saveToLibrary(); endSession(); } },
+                { label: 'Save and End', style: 'default', run: async () => { recapShown = null; await saveToLibrary(); endSession(); } },
                 { label: 'End Without Saving', style: 'destructive', run: endSession },
                 { label: 'Cancel', style: 'cancel' },
             ],
@@ -3308,6 +3308,9 @@
             // land or a session is restored — neither of which is a fresh summary.
             stampState(Date.now());
             persistTranscript(true);
+            // Once the meeting is over, a summary pass (the closing rebuild, or one after a
+            // correction) is the final word: the recap on screen and any saved copy follow it.
+            if (!isListening && !replay) { refreshRecapPreview(); refreshSavedMeeting(); }
         } catch (err) {
             if (epoch !== sessionEpoch) return;
             console.error('ReVerb state error:', err);
@@ -4037,6 +4040,37 @@
         return parts.join('\n').trim();
     }
 
+    // The recap with everything "Meeting so far" shows: its to-dos and glossary, and every section of
+    // the summary it was saved with (positions, assumptions, numbers, the checklist, topics). The
+    // short form above (recapText) is what the share link and the follow-up brief carry.
+    function fullRecapText(r, state) {
+        if (!state || typeof state !== 'object') return recapText(r);
+        const parts = [r.title];
+        const when = new Date(r.date).toLocaleDateString([], { weekday: 'short', year: 'numeric', month: 'short', day: 'numeric' });
+        parts.push([when, r.minutes ? `${r.minutes} min` : '', (r.people || []).join(', ')].filter(Boolean).join(' · '), '');
+        const headline = state.headline || r.headline;
+        if (headline) parts.push(headline, '');
+        if (state.objectiveProgress) parts.push(state.objectiveProgress, '');
+        const sections = new Map(stateSections(state));
+        const section = (label, items) => {
+            if (!items || !items.length) return;
+            parts.push(`${label}:`, ...items.map((i) => `  ${/^[✓◐○☐☑•] /.test(i) ? i : `• ${i}`}`), '');
+        };
+        section('Decided', sections.get('Decided'));
+        section('To-dos', (r.todos || []).map(todoLine));
+        section('Still open', sections.get('Still open'));
+        section('Key points', sections.get('Key points'));
+        section('Positions', sections.get('Positions'));
+        section('Assumed, not checked', sections.get('Assumed, not checked'));
+        section('Numbers said', sections.get('Numbers said'));
+        section('What this meeting needs', sections.get('What this meeting needs'));
+        section('Agenda', sections.get('Agenda'));
+        const topics = Array.isArray(state.topics) ? state.topics.filter((t) => t && t.name) : [];
+        section('Topics', topics.map((t) => `${t.name}${Array.isArray(t.subtopics) && t.subtopics.length ? ` — ${t.subtopics.join('; ')}` : ''}`));
+        section('Glossary', (r.glossary || []).map((g) => `${g.term} — ${g.definition}`));
+        return parts.join('\n').trim();
+    }
+
     // The recap travels inside the link — compressed, in the part of the URL after "#", which
     // browsers never send to a server. Nothing is stored anywhere to make the link work.
     function toBase64Url(bytes) {
@@ -4060,7 +4094,9 @@
         recapUrl = '';
         const shown = recapShown;
         recapLink(shown).then((url) => { if (recapShown === shown) recapUrl = url; }).catch(() => {});
-        $('recap-preview').textContent = recapText(recapShown);
+        $('recap-preview').textContent = summaryPending()
+            ? `${fullRecapText(recapShown, meetingState)}\n\n(Finishing the summary of the whole meeting…)`
+            : fullRecapText(recapShown, meetingState);
         const saved = readLibrary().some((e) => e.id === meetingId());
         $('recap-save').textContent = saved ? 'Update Saved Copy' : 'Save to Past Meetings';
         recapTab = 'recap';
@@ -4073,7 +4109,7 @@
     async function emailRecap() {
         const r = recapShown || buildRecap();
         const link = await recapLink(r).catch(() => '');
-        let body = recapText(r);
+        let body = fullRecapText(r, meetingState);
         // Mail apps cut long mailto bodies short; past this, the link carries the rest.
         if (body.length > 1800) body = `${body.slice(0, 1800).replace(/\n[^\n]*$/, '')}\n…`;
         if (link) body += `\n\nFull recap: ${link}`;
@@ -4140,11 +4176,20 @@
     // A saved meeting keeps its recap and, so it can be asked about later, its transcript, its
     // summary and the corrections made to it. In this browser (and, with sync on, end-to-end
     // encrypted in the user's synced copy), until it is deleted.
-    function saveToLibrary() {
-        if (!segments.length) return;
+    // Is a summary pass running or queued (the closing rebuild, mostly)?
+    const summaryPending = () => stateRunning || closingPassQueued;
+    const SAVE_WAIT_MS = 90000;
+    async function summaryIdle() {
+        const until = Date.now() + SAVE_WAIT_MS;
+        while (summaryPending() && Date.now() < until) await new Promise((r) => setTimeout(r, 250));
+    }
+
+    // Everything a saved meeting keeps from the session: the recap and the summary it came from,
+    // the transcript, the user's notes, the documents, the cards and the chat.
+    function meetingFields() {
         const transcript = attributedTranscript(0, { timed: true });
-        const entry = {
-            id: meetingId(), savedAt: Date.now(), recap: recapShown || buildRecap(),
+        return {
+            recap: buildRecap(),
             roster: (session.roster || []).slice(0, 40), keywords: session.keywords.slice(0, 100), type: session.type,
             objective: session.objective || '',
             transcript: transcript.length > LIBRARY_TRANSCRIPT_CHARS
@@ -4153,14 +4198,96 @@
             state: meetingState || null,
             notes: sessionNotes.trim().slice(0, NOTES_MAX),
             ...(Object.keys(savedDocs()).length ? { docs: savedDocs() } : {}),
+            cards: cardsForSave(),
+            chat: chatForSave(chatTurns),
         };
-        bumpEdited(entry, readLibrary().find((e) => e.id === entry.id) || null);
-        if (!writeLibrary([entry, ...readLibrary().filter((e) => e.id !== entry.id)])) return;
+    }
+
+    // The cards on screen, oldest first, as text: what each said, its links, and whether it was
+    // dealt with. A card still writing its answer is left out.
+    const SAVED_CARDS_MAX = 100;
+    function cardsForSave() {
+        const out = [];
+        for (const card of insightsContainer.querySelectorAll('[data-card]')) {
+            if (card === placeholderCard || card.classList.contains('hidden') || !card.dataset.type) continue;
+            const text = (sel, n) => {
+                const node = card.querySelector(sel);
+                return node ? String(node.innerText || node.textContent || '').trim().slice(0, n) : '';
+            };
+            const gist = text('.card-gist', 1500);
+            if (!gist || gist === '…') continue;
+            const sources = [...card.querySelectorAll('.reverb-sources a[href]')]
+                .map((a) => ({ href: a.href, title: String(a.textContent || '').trim().slice(0, 120) }))
+                .filter((x) => /^https?:\/\//i.test(x.href)).slice(0, 6);
+            out.push({
+                order: Number(card.dataset.order) || 0,
+                type: card.dataset.type.slice(0, 20), label: text('.card-chip', 40), verdict: text('.card-verdict', 40),
+                title: String(card.dataset.title || text('.card-title', 200)).slice(0, 200),
+                gist, more: text('.card-more-text', 3000), mark: text('.card-resolved-mark', 30), sources,
+            });
+        }
+        return out.sort((a, b) => a.order - b.order).slice(-SAVED_CARDS_MAX).map(({ order, ...c }) => c);
+    }
+    const SAVED_TURNS_MAX = 40;
+    const chatForSave = (turns) => turns.filter((t) => t && t.status === 'done' && t.answer && t.answer.trim())
+        .slice(-SAVED_TURNS_MAX).map((t) => ({ question: String(t.question).slice(0, 1000), answer: String(t.answer).slice(0, 8000) }));
+
+    // Saves the meeting, once the summary of the whole meeting is in: saving straight after Stop
+    // used to keep the recap from before the closing rebuild, which then differed from the screen.
+    async function saveToLibrary() {
+        if (!segments.length) return false;
+        const epoch = sessionEpoch;
+        const button = $('recap-save');
+        if (summaryPending()) {
+            button.disabled = true;
+            button.textContent = 'Finishing the summary…';
+            toast('Finishing the summary, then saving…');
+            await summaryIdle();
+            button.disabled = false;
+            if (epoch !== sessionEpoch) return false;
+        }
+        const prev = readLibrary().find((e) => e.id === meetingId()) || null;
+        const entry = {
+            id: meetingId(), savedAt: Date.now(), ...meetingFields(),
+            // Questions asked about it since it was saved stay with it.
+            ...(prev && Array.isArray(prev.pastChat) && prev.pastChat.length ? { pastChat: prev.pastChat } : {}),
+        };
+        recapShown = entry.recap;
+        bumpEdited(entry, prev);
+        if (!writeLibrary([entry, ...readLibrary().filter((e) => e.id !== entry.id)])) {
+            button.textContent = 'Save to Past Meetings';
+            return false;
+        }
         // A deliberate save: kept everywhere, even if another device deleted it meanwhile.
         if (sync) sync.resave([entry.id]);
-        $('recap-save').textContent = 'Saved';
+        button.textContent = 'Saved';
         toast('Saved to Past Meetings');
+        return true;
     }
+
+    // A meeting saved before its summary was final (or before a correction) takes the newer one.
+    function refreshSavedMeeting() {
+        if (!segments.length) return;
+        const saved = readLibrary();
+        const i = saved.findIndex((e) => e.id === meetingId());
+        if (i < 0) return;
+        const next = { ...saved[i], ...meetingFields() };
+        if (!next.docs && saved[i].docs) next.docs = saved[i].docs;
+        bumpEdited(next, saved[i]);
+        saved[i] = next;
+        if (writeLibrary(saved) && sync) sync.poke();
+    }
+
+    // The recap dialog, open while the summary changes, shows the new one.
+    function refreshRecapPreview() {
+        if ($('recap-modal').classList.contains('hidden') || recapTab !== 'recap') return;
+        recapShown = buildRecap();
+        recapUrl = '';
+        const shown = recapShown;
+        recapLink(shown).then((url) => { if (recapShown === shown) recapUrl = url; }).catch(() => {});
+        $('recap-preview').textContent = fullRecapText(recapShown, meetingState);
+    }
+
     function reflectLibrary() {
         $('library-btn').classList.toggle('hidden', isListening);
         reflectChatReady();
@@ -4260,6 +4387,21 @@
             const text = m.docs && str(m.docs[key], 12000).trim();
             if (text) docs[key] = text;
         }
+        // The cards as they appeared, and the chat in the meeting and about it since: text only.
+        const cards = (Array.isArray(m.cards) ? m.cards : [])
+            .filter((c) => c && typeof c.gist === 'string' && c.gist.trim())
+            .slice(-SAVED_CARDS_MAX)
+            .map((c) => ({
+                type: str(c.type, 20), label: str(c.label, 40), verdict: str(c.verdict, 40), title: str(c.title, 200),
+                gist: str(c.gist, 1500), more: str(c.more, 3000), mark: str(c.mark, 30),
+                sources: (Array.isArray(c.sources) ? c.sources : [])
+                    .filter((x) => x && typeof x.href === 'string' && /^https?:\/\//i.test(x.href))
+                    .slice(0, 6).map((x) => ({ href: x.href.slice(0, 500), title: str(x.title, 120) })),
+            }));
+        const turnsOf = (v) => (Array.isArray(v) ? v : [])
+            .filter((t) => t && typeof t.question === 'string' && typeof t.answer === 'string' && t.answer.trim())
+            .slice(-SAVED_TURNS_MAX).map((t) => ({ question: t.question.slice(0, 1000), answer: t.answer.slice(0, 8000) }));
+        const chat = turnsOf(m.chat), pastChat = turnsOf(m.pastChat);
         return {
             id: typeof m.id === 'string' && /^m-\d{1,16}$/.test(m.id) ? m.id : `m-${date}`,
             savedAt: Number.isFinite(m.savedAt) ? m.savedAt : Date.now(),
@@ -4267,6 +4409,9 @@
             type: KINDS[m.type] ? m.type : 'general', objective: str(m.objective, 600),
             transcript: str(m.transcript, LIBRARY_TRANSCRIPT_CHARS + 100), state, notes: str(m.notes, NOTES_MAX),
             ...(Object.keys(docs).length ? { docs } : {}),
+            ...(cards.length ? { cards } : {}),
+            ...(chat.length ? { chat } : {}),
+            ...(pastChat.length ? { pastChat } : {}),
             ...(Number.isFinite(m.editedAt) && m.editedAt > 0 ? { editedAt: m.editedAt } : {}),
         };
     }
@@ -4306,7 +4451,8 @@
     const pastChats = new Map();   // meeting id → [{ question, answer, status, error, el }]
     let pastOpen = null, pastActive = null;
     const pastTurns = (entry) => {
-        if (!pastChats.has(entry.id)) pastChats.set(entry.id, []);
+        // Questions asked before are kept with the meeting.
+        if (!pastChats.has(entry.id)) pastChats.set(entry.id, (Array.isArray(entry.pastChat) ? entry.pastChat : []).map((t) => ({ question: t.question, answer: t.answer, status: 'done', error: '', el: null })));
         return pastChats.get(entry.id);
     };
 
@@ -4324,17 +4470,29 @@
             new Date(r.date).toLocaleDateString([], { weekday: 'short', year: 'numeric', month: 'short', day: 'numeric' }),
             r.minutes ? `${r.minutes} min` : '', (r.people || []).join(', '),
         ].filter(Boolean).join(' · ');
-        // The title and date are already above the recap. Anything written for the meeting — its
-        // notes, the email draft, the private feedback — was saved with it, each behind a tab.
-        const views = { recap: recapText(r).split('\n').slice(2).join('\n').trim(), ...(entry.docs || {}) };
-        const labels = { recap: 'Recap', notes: kindOf(entry.type).doc, email: 'Follow-Up Email', coach: 'How You Did' };
+        // The title and date are already above the recap. Everything else saved with the meeting is
+        // behind a tab: the documents written for it, the transcript, the cards with the user's
+        // notes, and the chat from the meeting.
+        const views = {
+            recap: fullRecapText(r, entry.state).split('\n').slice(2).join('\n').trim(), ...(entry.docs || {}),
+            transcript: entry.transcript || '',
+            cards: (Array.isArray(entry.cards) && entry.cards.length) || (entry.notes && entry.notes.trim()) ? 'yes' : '',
+            chat: Array.isArray(entry.chat) && entry.chat.length ? 'yes' : '',
+        };
+        const labels = { recap: 'Recap', notes: kindOf(entry.type).doc, email: 'Follow-Up Email', coach: 'How You Did', transcript: 'Transcript', cards: 'Cards', chat: 'Chat' };
         const tabs = $('pm-tabs');
         tabs.replaceChildren();
         const show = (key) => {
             for (const b of tabs.children) b.setAttribute('aria-selected', String(b.dataset.tab === key));
-            renderDoc($('pm-recap'), key, views[key], (html) => pastCites(html, entry));
+            const box = $('pm-recap');
+            box.classList.toggle('pm-tall', key === 'transcript' || key === 'cards' || key === 'chat');
+            box.scrollTop = 0;
+            if (key === 'transcript') renderPastTranscript(box, entry);
+            else if (key === 'cards') renderPastCards(box, entry);
+            else if (key === 'chat') renderPastChatLog(box, entry);
+            else renderDoc(box, key, views[key], (html) => pastCites(html, entry));
         };
-        for (const key of ['recap', 'notes', 'email', 'coach']) {
+        for (const key of ['recap', 'notes', 'email', 'coach', 'transcript', 'cards', 'chat']) {
             if (!views[key]) continue;
             const b = el('button', '', labels[key]);
             b.type = 'button';
@@ -4356,6 +4514,116 @@
         for (const t of pastTurns(entry)) { t.el = null; renderPastTurn(t); }
         reflectPastChat();
         $('pm-input').focus();
+    }
+
+    // The questions asked about a past meeting, kept with it (and synced with it).
+    function persistPastChat(entry) {
+        const saved = readLibrary();
+        const i = saved.findIndex((e) => e.id === entry.id);
+        if (i < 0) return;
+        const pastChat = chatForSave(pastTurns(entry));
+        entry.pastChat = pastChat;
+        const next = bumpEdited({ ...saved[i], pastChat }, saved[i]);
+        saved[i] = next;
+        if (writeLibrary(saved) && sync) sync.poke();
+    }
+
+    // The saved transcript: searchable, with a Copy button. Lines matching the search are shown,
+    // the match marked.
+    function renderPastTranscript(box, entry) {
+        box.classList.remove('plain');
+        box.replaceChildren();
+        const text = entry.transcript || '';
+        const bar = el('div', 'pm-tools');
+        const search = el('input', 'pm-search');
+        search.type = 'search';
+        search.placeholder = 'Search the transcript';
+        search.setAttribute('aria-label', 'Search the transcript');
+        const count = el('span', 'pm-count');
+        const copy = el('button', 'btn btn-small btn-plain', 'Copy');
+        copy.type = 'button';
+        copy.addEventListener('click', () => copyToClipboard(text, copy, 'Transcript'));
+        bar.append(search, count, copy);
+        const lines = el('div', 'pm-lines');
+        box.append(bar, lines);
+        const all = text.split('\n').filter((l) => l.trim());
+        const draw = () => {
+            const q = search.value.trim().toLowerCase();
+            lines.replaceChildren();
+            const shown = q.length >= 2 ? all.filter((l) => l.toLowerCase().includes(q)) : all;
+            count.textContent = q.length >= 2 ? `${shown.length} line${shown.length === 1 ? '' : 's'}` : '';
+            for (const line of shown) {
+                const p = el('p', 'pm-line');
+                if (q.length >= 2) {
+                    let at = 0;
+                    const low = line.toLowerCase();
+                    for (let i = low.indexOf(q); i >= 0; i = low.indexOf(q, at)) {
+                        p.append(document.createTextNode(line.slice(at, i)), el('mark', '', line.slice(i, i + q.length)));
+                        at = i + q.length;
+                    }
+                    p.append(document.createTextNode(line.slice(at)));
+                } else p.textContent = line;
+                lines.append(p);
+            }
+            if (!shown.length) lines.append(el('p', 'pm-empty', q.length >= 2 ? 'Nothing matches.' : 'No transcript was kept for this meeting.'));
+        };
+        search.addEventListener('input', draw);
+        draw();
+    }
+
+    // The cards from the meeting as they appeared, oldest first, after the user's own notes.
+    function renderPastCards(box, entry) {
+        box.classList.remove('plain');
+        box.replaceChildren();
+        if (entry.notes && entry.notes.trim()) {
+            const notes = el('div', 'pm-notes');
+            notes.append(el('div', 'pm-label', 'Your notes'), el('p', 'pm-notes-text', entry.notes.trim()));
+            box.append(notes);
+        }
+        const cards = Array.isArray(entry.cards) ? entry.cards : [];
+        if (!cards.length) box.append(el('p', 'pm-empty', 'Cards weren’t kept for this meeting.'));
+        for (const c of cards) {
+            const card = el('div', 'pm-card');
+            if (CARD_TYPE_UI[c.type]) card.dataset.type = c.type;
+            const head = el('div', 'pm-card-head');
+            head.append(el('span', 'card-chip', c.label || (CARD_TYPE_UI[c.type] ? CARD_TYPE_UI[c.type].label : 'Card')));
+            if (c.verdict) head.append(el('span', 'pm-card-verdict', c.verdict));
+            if (c.mark) head.append(el('span', 'card-resolved-mark', c.mark));
+            card.append(head);
+            if (c.title) card.append(el('div', 'pm-card-title', c.title));
+            card.append(el('p', 'pm-card-gist', c.gist));
+            if (c.more) {
+                const more = el('details', 'pm-card-more');
+                more.append(el('summary', '', 'More'), el('p', '', c.more));
+                card.append(more);
+            }
+            if (c.sources && c.sources.length) {
+                const links = el('div', 'pm-card-sources');
+                for (const x of c.sources) {
+                    const a = el('a', '', x.title || new URL(x.href).hostname);
+                    a.href = x.href;
+                    a.target = '_blank';
+                    a.rel = 'noopener noreferrer';
+                    links.append(a);
+                }
+                card.append(links);
+            }
+            box.append(card);
+        }
+    }
+
+    // The chat from the meeting itself, read-only.
+    function renderPastChatLog(box, entry) {
+        box.classList.remove('plain');
+        box.replaceChildren();
+        for (const t of entry.chat || []) {
+            const turn = el('div', 'pm-turn');
+            turn.append(el('p', 'pm-q', t.question));
+            const a = el('div', 'pm-a');
+            a.innerHTML = pastCites(renderMarkdown(t.answer), entry);
+            turn.append(a);
+            box.append(turn);
+        }
     }
 
     function showLibraryIndex() {
@@ -4443,6 +4711,7 @@
                 },
             });
             turn.status = 'done';
+            persistPastChat(entry);
         } catch (err) {
             if (timers.stopped) turn.status = 'stopped';
             else {
