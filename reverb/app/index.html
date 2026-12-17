@@ -563,6 +563,32 @@
         .pm-when { margin-top: .1rem; font-size: .75rem; color: var(--label-3); }
         .pm-recap { margin-top: .6rem; max-height: 28vh; }
         .pm-recap:not(.plain) { white-space: normal; }
+        .pm-recap.pm-tall { max-height: 52vh; }
+        #pm-tabs { overflow-x: auto; scrollbar-width: none; }
+        #pm-tabs::-webkit-scrollbar { display: none; }
+        #pm-tabs [role="tab"] { white-space: nowrap; flex: 1 0 auto; padding: .3rem .75rem; }
+        .pm-tools { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: .5rem; padding-bottom: .5rem; background: var(--surface-2); }
+        .pm-search { flex: 1; min-width: 0; padding: .4rem .65rem; border: 1px solid var(--separator); border-radius: 8px; background: var(--surface); color: var(--label); font: inherit; font-size: .875rem; }
+        .pm-count { font-size: .75rem; color: var(--label-3); white-space: nowrap; }
+        .pm-line { margin: 0 0 .35rem; font-size: .875rem; line-height: 1.45; color: var(--label-2); }
+        .pm-line mark { background: color-mix(in srgb, var(--tint) 22%, transparent); color: inherit; border-radius: 2px; }
+        .pm-empty { font-size: .875rem; color: var(--label-3); }
+        .pm-label { font-size: .6875rem; text-transform: uppercase; letter-spacing: .05em; color: var(--label-3); margin-bottom: .2rem; }
+        .pm-notes { margin-bottom: .75rem; }
+        .pm-notes-text { white-space: pre-wrap; font-size: .875rem; color: var(--label-2); }
+        .pm-card { border-left: 3px solid var(--card-accent, var(--separator)); padding: .45rem .7rem; margin-bottom: .6rem; background: var(--surface); border-radius: 8px; }
+        .pm-card-head { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
+        .pm-card-verdict { font-size: .75rem; font-weight: 600; color: var(--label-2); }
+        .pm-card-title { margin-top: .2rem; font-weight: 500; color: var(--label); }
+        .pm-card-gist { margin: .2rem 0 0; white-space: pre-wrap; font-size: .875rem; color: var(--label-2); }
+        .pm-card-more { margin-top: .3rem; font-size: .8125rem; color: var(--label-2); }
+        .pm-card-more summary { cursor: pointer; color: var(--tint); }
+        .pm-card-more p { white-space: pre-wrap; margin: .3rem 0 0; }
+        .pm-card-sources { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .35rem; font-size: .75rem; }
+        .pm-card-sources a { color: var(--tint); }
+        .pm-turn { margin-bottom: .8rem; }
+        .pm-q { margin: 0; font-weight: 600; color: var(--label); font-size: .875rem; }
+        .pm-a { margin-top: .2rem; font-size: .875rem; color: var(--label-2); }
         .pm-actions { display: flex; flex-wrap: wrap; gap: 1rem; margin-top: .55rem; }
         .pm-delete { color: var(--label-3); }
         .pm-delete:hover { color: var(--danger); }
@@ -2257,8 +2283,8 @@
 
     <!-- ?v=: bump with every change to these files, so a cached page and its scripts always load as a
          pair (GitHub Pages lets browsers keep each file for ten minutes, separately). -->
-    <script src="sync-crypto.js?v=2026-12-14"></script>
-    <script src="sync.js?v=2026-12-14"></script>
-    <script src="app.js?v=2026-12-14"></script>
+    <script src="sync-crypto.js?v=2026-12-17"></script>
+    <script src="sync.js?v=2026-12-17"></script>
+    <script src="app.js?v=2026-12-17"></script>
 </body>
 </html>
