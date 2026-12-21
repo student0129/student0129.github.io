@@ -717,7 +717,7 @@
     function startImprove() {
         if (improveRun || isListening || !segments.length) return;
         if (lastAudio && lastAudio.url) {
-            askImprove('ReVerb sends the recording to OpenAI to transcribe it again, telling each voice apart, then replaces the transcript for the recorded part. Line edits there are replaced; names you gave are kept. It takes about a minute for every ten minutes of audio, and you can undo it.',
+            askImprove('ReVerb sends the recording to OpenAI (Google’s Gemini from February 26, 2027) to transcribe it again, telling each voice apart, then replaces the transcript for the recorded part. Line edits there are replaced; names you gave are kept. It takes about a minute for every ten minutes of audio, and you can undo it.',
                 { url: lastAudio.url, offsetMs: lastAudio.offsetMs || 0 });
         } else $('improve-file').click();     // after a reload: the file the recording was saved to
     }
@@ -726,7 +726,7 @@
         if (!file) return;
         // Its place in the meeting, from the recordings remembered with it.
         const rec = recordings.find((r) => r.name && r.name === file.name) || recordings[recordings.length - 1] || { offsetMs: 0 };
-        askImprove(`ReVerb sends “${file.name}” to OpenAI to transcribe it again, telling each voice apart, then replaces the transcript for the part it covers. You can undo it.`,
+        askImprove(`ReVerb sends “${file.name}” to OpenAI (Google’s Gemini from February 26, 2027) to transcribe it again, telling each voice apart, then replaces the transcript for the part it covers. You can undo it.`,
             { file, offsetMs: rec.offsetMs });
     }
 
@@ -2907,7 +2907,7 @@
     // Live transcription can't tell voices apart, so ReVerb couldn't tell the person using it from
     // anyone else: an "Ask this" card could suggest the question they had just asked. When they turn
     // this on, a short sample of their voice (recorded once, kept in this browser) goes with each
-    // stretch of the meeting's audio, every half-minute or so, to OpenAI's speaker-separating model
+    // stretch of the meeting's audio, every half-minute or so, to the server's speaker-separating model
     // through /reverb/voice. The stretches are cut where lines end, so each line is checked once.
     // What comes back is lined up with the transcript by the words, and the user's lines are
     // labelled "You". A line the user labelled themselves keeps their label.
@@ -2934,7 +2934,8 @@
     // A voice sample is biometric data in some places, so the profile is made and used only with
     // the user's explicit consent, kept with the sample (version + when). A sample from before
     // consent was asked for is not used until they give it.
-    const VOICE_CONSENT_VERSION = '2026-12-12';
+    // 2026-12-21: names Google's Gemini, which takes over voice matching from OpenAI on 2027-02-26.
+    const VOICE_CONSENT_VERSION = '2026-12-21';
     let voiceConsentGiven = null;              // given for a sample not recorded yet
     const voiceConsented = (v) => Boolean(v && v.consent && v.consent.version === VOICE_CONSENT_VERSION);
 
@@ -2943,7 +2944,7 @@
             title: 'Your Voice Profile',
             body: [
                 'To mark your own lines as “You”, ReVerb creates a voice profile from a short sample of your voice.',
-                'The sample stays in this browser until you delete it. During meetings it is sent, with short stretches of the meeting’s audio, through our server to OpenAI to match your voice; it isn’t stored on our server.',
+                'The sample stays in this browser until you delete it. During meetings it is sent, with short stretches of the meeting’s audio, through our server to OpenAI (Google’s Gemini from February 26, 2027) to match your voice; it isn’t stored on our server.',
                 'You can delete it any time with Delete under “Recognise my voice” in the session brief.',
             ],
             checks: [{ required: true, label: 'I consent to ReVerb creating and using a voice profile from my voice' }],
