@@ -119,7 +119,7 @@
 
     <h3>Account information you provide</h3>
     <p>
-      When you create an account, you provide your name and email address, and you choose a password; from version 1.8 of the App, you also give your date of birth. You may also give a phone number; it is optional, and nothing in the App requires it. We store your password only as a salted cryptographic hash — we never store or have access to the password itself.
+      When you create an account, you provide your name and email address, and you choose a password and give your date of birth. You may also give a phone number; it is optional, and nothing in the App requires it. We store your password only as a salted cryptographic hash — we never store or have access to the password itself.
     </p>
     <p>
       We use your email address to sign you in and to send account emails: a link to confirm the
@@ -127,7 +127,7 @@
       marketing email.
     </p>
     <p>
-      We ask for your date of birth to confirm that you are at least 18. From version 1.8, the App asks for it when you create an account and does not create an account for anyone younger; earlier versions ask for your year of birth during setup, after the account is created. Our servers refuse a date of birth, a year of birth, or an age that shows you are under 18, wherever you enter it. We keep it with your profile, where it also places you in an age group for comparisons.
+      We ask for your date of birth to confirm that you are at least 18. The App asks for it when you create an account and does not create an account for anyone younger, and our servers refuse a date of birth, a year of birth, or an age that shows you are under 18, wherever you enter it. We keep it with your profile, where it also places you in an age group for comparisons.
     </p>
 
     <h3>Profile and demographic information you provide</h3>
@@ -160,7 +160,7 @@
 
     <h3>Statements you scan</h3>
     <p>
-      If you choose to scan a statement or pay stub, the App reads it on your device: the picture or file stays on your device and is not uploaded. Reading the figures uses our AI provider, so, from version 1.8, the App asks for your permission first (see <a href="#ai">AI features</a>). Before anything is sent, the App removes from the text it read, as far as it can recognise them, your name, street addresses, cities and ZIP or postal codes, email addresses, phone numbers, and account, card, and Social Security numbers, and, from version 1.8, also dates of birth and the formats of these details common outside the United States; the last four digits of an account number stay on your device, to match the statement to your account. Recognition is not perfect, so a detail can occasionally remain. The remaining text of the first two pages is sent to our servers, which remove any such numbers that remain and pass it to our AI provider to read the figures printed on it. We don’t store that text or what was read from it: only the figures you confirm are saved, like any figures you type in. Our AI provider processes it under its commercial terms, which don’t allow it to train its models on it; it may keep it for a limited time to detect abuse, and then deletes it.
+      If you choose to scan a statement or pay stub, the App reads it on your device: the picture or file stays on your device and is not uploaded. Reading the figures uses our AI provider, so the App asks for your permission first (see <a href="#ai">AI features</a>). Before anything is sent, the App removes from the text it read, as far as it can recognise them, your name, street addresses, cities and ZIP or postal codes, email addresses, phone numbers, account, card, and Social Security numbers, and dates of birth, including the formats of these details common outside the United States; the last four digits of an account number stay on your device, to match the statement to your account. Recognition is not perfect, so a detail can occasionally remain. The remaining text of the first two pages is sent to our servers, which remove any such numbers that remain and pass it to our AI provider to read the figures printed on it. We don’t store that text or what was read from it: only the figures you confirm are saved, like any figures you type in. Our AI provider processes it under its commercial terms, which don’t allow it to train its models on it; it may keep it for a limited time to detect abuse, and then deletes it.
     </p>
 
     <h3>Support communications</h3>
@@ -286,18 +286,18 @@
       legal bases under the GDPR / UK GDPR:
     </p>
     <ul>
-      <li><strong>Performance of a contract</strong> — to create and maintain your account and deliver the features you ask for. In versions of the App before 1.8, which do not ask for your permission, this is also our basis for sending information to our AI provider for an AI feature you choose to use.</li>
+      <li><strong>Performance of a contract</strong> — to create and maintain your account and deliver the features you ask for.
       <li><strong>Legitimate interests</strong> — to secure the service, prevent abuse, diagnose faults, and improve the App, balanced against your rights.</li>
-      <li><strong>Consent</strong> — for optional information you choose to provide, such as demographic details, and, from version 1.8, which asks you first, for sending information to our AI provider when you use AI features. You may withdraw consent at any time by removing that information, turning AI features off in Settings, or deleting your account.</li>
+      <li><strong>Consent</strong> — for optional information you choose to provide, such as demographic details, and for sending information to our AI provider when you use AI features, which the App asks you for first. You may withdraw consent at any time by removing that information, turning AI features off in Settings, or deleting your account.</li>
       <li><strong>Legal obligation</strong> — where we must retain or disclose information to comply with applicable law.</li>
     </ul>
 
     <h2 id="ai">6. AI features</h2>
     <p>
-      Some features — written explanations of your scores, summaries, translations, reading the statements you scan, and the in-app assistant — are produced with the help of a third-party large language model provider (currently Anthropic, PBC). How this works matters, so we are specific:
+      Some features — written explanations of your scores, summaries, translations, reading the statements you scan, and the in-app assistant — are produced with the help of a third-party AI provider. How this works matters, so we are specific:
     </p>
     <ul>
-      <li><strong>Your permission.</strong> From version 1.8, the first time you use an AI feature — the assistant, statement scanning, or AI-written explanations and summaries — the App tells you that it uses Anthropic and what is sent, and asks whether you allow it. If you don't, those features stay off, nothing is sent to Anthropic for them, and the App tells you where to turn them on. You can change your choice at any time in Settings. The App keeps your choice on your device, for each account. Earlier versions of the App do not ask: using an AI feature in them sends what this section describes.</li>
+      <li><strong>Your permission.</strong> The first time you use an AI feature — the assistant, statement scanning, or AI-written explanations and summaries — the App tells you that it uses a third-party AI provider and what is sent, and asks whether you allow it. If you don't, those features stay off, nothing is sent to our AI provider for them, and the App tells you where to turn them on. You can change your choice at any time in Settings. The App keeps your choice on your device, for each account.
       <li><strong>Financial figures only.</strong> The information sent for processing consists of financial metrics, the main goal you chose in the App (such as "Pay Off Debt" or "Save for a Home"), the text of your own questions, and the text of statements you choose to scan with personal details removed. Your name, email address, and phone number are not sent. When the assistant is given a snapshot of your figures, your accounts and debts are described only by their kind, such as "a mortgage" or "a savings account": the names you gave them, their lenders and institutions, and addresses are not sent.</li>
       <li><strong>Scanned statements.</strong> When you scan a statement, the text of its first pages, with your name, address, account numbers, and other personal details removed as far as the App can recognise them, is sent so that the figures printed on it can be read. It is used only to show you those figures to confirm, and it is not stored.</li>
       <li><strong>No training on your data.</strong> Under our agreement with the provider, information sent through the API is not used to train their models.</li>
@@ -339,28 +339,28 @@
         </thead>
         <tbody>
           <tr>
-            <td>Render Services, Inc.</td>
+            <td>Our hosting provider</td>
             <td>Application hosting and managed database</td>
             <td>All information stored by the App</td>
-            <td>Germany (Frankfurt, European Union)</td>
+            <td>European Union</td>
           </tr>
           <tr>
-            <td>Anthropic, PBC</td>
+            <td>Our AI provider</td>
             <td>Large language model processing for explanations, summaries, translations, the assistant, and reading statements you scan</td>
             <td>Financial metrics, the main goal you chose in the App, your assistant messages, and the text of statements you scan with personal details removed — not your name, email, or phone number</td>
-            <td>United States</td>
+            <td>Outside the European Union</td>
           </tr>
           <tr>
-            <td>Proton AG</td>
+            <td>Our email provider</td>
             <td>Delivery of account emails: address confirmation, password reset, and the reminder before a free trial ends</td>
             <td>Your name and email address</td>
-            <td>Switzerland</td>
+            <td>Outside the European Union</td>
           </tr>
           <tr>
             <td>Apple Inc.</td>
             <td>App Store distribution; processing Subscription payments and telling us their state (App Store Server Notifications and the App Store Server API); delivery of the notifications you turn on; and any crash or usage diagnostics you have chosen to share with developers in iOS Settings</td>
             <td>For Subscriptions, your Clarity account identifier and Apple's identifiers for the purchase. For notifications, your device's push token and the notification text: your old and new scores and what moved them; for a goal reminder, the goal's name with either the days left to its target date and how far along it is, or its target date and the monthly amounts needed and planned; and the reminder before a free trial ends, with the plan, the date, and the price. Otherwise governed by Apple's own privacy policy and your iOS settings</td>
-            <td>United States</td>
+            <td>Outside the European Union</td>
           </tr>
         </tbody>
       </table>
@@ -411,14 +411,10 @@
       changes waiting to be sent are kept, encrypted, and sent only if you sign in to the same
       account again on that device. The copy of your assistant conversation holds no message older
       than 30 days, and deleting the conversation in the App erases it from your device as well as
-      from our servers. Removing the App removes this encrypted copy. iOS does not remove what the App holds in the Keychain when the App is removed: your sign-in with its account record, the key of the local copy, and the Lock Clarity setting stay on the device. From version 1.8, the App erases them the first time it is opened after being installed again, and asks our servers to end that session (if it cannot reach them at that moment, the session ends when it expires); earlier versions keep them, and open your account again without asking for your password.
+      from our servers. Removing the App removes this encrypted copy. iOS does not remove what the App holds in the Keychain when the App is removed: your sign-in with its account record, the key of the local copy, and the Lock Clarity setting stay on the device. The App erases them the first time it is opened after being installed again, and asks our servers to end that session (if it cannot reach them at that moment, the session ends when it expires).
     </p>
     <p>
-      Versions before 1.8 could also leave copies of our servers' answers (such as your
-      balances, income, goals, and household) in the web cache iOS keeps for the App, which the
-      App did not encrypt and signing out did not empty. From version 1.8, the App does not use
-      that cache, and it empties what earlier versions left there the first time it is opened
-      and at every sign-out.
+      The App does not keep our servers' answers in the web cache iOS keeps for apps, and it empties that cache the first time it is opened after being installed or updated and at every sign-out.
     </p>
     <p>
       The App also keeps, unencrypted, its settings (such as language, theme, notifications, and
@@ -431,7 +427,7 @@
       out.
     </p>
     <p>
-      From version 1.8, the App also keeps on your device, for each account, whether you allowed AI features (see <a href="#ai">AI features</a>).
+      The App also keeps on your device, for each account, whether you allowed AI features (see <a href="#ai">AI features</a>).
     </p>
     <p>
       If you add the Clarity widget to your Home Screen, the App leaves your two scores and the
@@ -608,12 +604,12 @@
 
     <h2 id="children">16. Children's privacy</h2>
     <p>
-      The App is intended for adults. As set out in our <a href="terms.html">Terms of Service</a>, you must be at least 18 years old, or the age of majority in your jurisdiction if that is higher, to use it. From version 1.8, the App asks for your date of birth when you create an account and does not create an account for anyone under 18, and, whichever version you use, our servers refuse a date of birth, a year of birth, or an age that shows you are under 18. Earlier versions create the account before they ask for a year of birth, so if an account's year of birth is refused, the account stays, with its name, email address, and anything else entered in it, until you delete it or ask us to. The App is not directed to children. When someone under 18 tries to create an account, we do not keep the date of birth they entered; as with any sign-up that fails, a security record of the attempt, holding the email address entered, the IP address, and the reason it was refused, is kept for 30 days and then deleted (see the security audit records described in section 2). Apart from that record and such an account, we do not knowingly collect personal information from anyone under 18. If you believe someone under 18 has given us personal information, contact <a href="mailto:privacy@promontoryai.com">privacy@promontoryai.com</a> and we will delete it.
+      The App is intended for adults. As set out in our <a href="terms.html">Terms of Service</a>, you must be at least 18 years old, or the age of majority in your jurisdiction if that is higher, to use it. The App asks for your date of birth when you create an account and does not create an account for anyone under 18, and our servers refuse a date of birth, a year of birth, or an age that shows you are under 18. An account created before the App asked for a date of birth at sign-up stays if its year of birth is later refused, with its name, email address, and anything else entered in it, until you delete it or ask us to. The App is not directed to children. When someone under 18 tries to create an account, we do not keep the date of birth they entered; as with any sign-up that fails, a security record of the attempt, holding the email address entered, the IP address, and the reason it was refused, is kept for 30 days and then deleted (see the security audit records described in section 2). Apart from that record and such an account, we do not knowingly collect personal information from anyone under 18. If you believe someone under 18 has given us personal information, contact <a href="mailto:privacy@promontoryai.com">privacy@promontoryai.com</a> and we will delete it.
     </p>
 
     <h2 id="international">17. International transfers</h2>
     <p>
-      Promontory AI, LLC is based in the United States. The App's servers and database are hosted by Render in Frankfurt, Germany, in the European Union, and that is where the information stored by the App is kept. Some information is also processed elsewhere by the service providers listed in <a href="#sharing">section 7</a>: in the United States by Anthropic, for AI features, and by Apple, for Subscriptions and notifications; and in Switzerland by Proton AG, for account emails. We may also access information from the United States to run and support the App. If you use the App from another country, your information is transferred to these countries, whose data protection laws may differ from those in your country. Where required, we rely on appropriate safeguards for such transfers, including the European Commission's Standard Contractual Clauses and the UK Addendum. You may request a copy of the safeguards we use by contacting us.
+      Promontory AI, LLC is based in the United States. The App's servers and database are in the European Union, and that is where the information stored by the App is kept. Some of the service providers listed in <a href="#sharing">section 7</a> process information outside the European Union: for AI features, for account emails, and Apple, for Subscriptions and notifications. We may also access information from the United States to run and support the App. If you use the App from another country, your information is transferred to countries whose data protection laws may differ from those in your country. Where required, we rely on appropriate safeguards for such transfers, including the European Commission's Standard Contractual Clauses and the UK Addendum. You may request a copy of the safeguards we use by contacting us.
     </p>
 
     <h2 id="changes">18. Changes to this policy</h2>
