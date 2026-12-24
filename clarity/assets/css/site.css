@@ -935,7 +935,7 @@ table caption {
 .footer__legal p:last-child { margin-bottom: 0; }
 
 /* --------------------------------------------------------------------------
-   13. Account pages — verify/ and reset/, opened from Clarity's emails
+   13. Account pages — verify/, reset/ and email-change/, opened from Clarity's emails
    -------------------------------------------------------------------------- */
 
 .account { padding-block: var(--sp-3xl) var(--sp-4xl); }

@@ -1,5 +1,6 @@
 /* ==========================================================================
-   Clarity — the pages that Clarity's emails open: verify/ and reset/.
+   Clarity — the pages that Clarity's emails open: verify/, reset/ and
+   email-change/.
 
    The email link carries a single-use token after "#". Browsers never send
    that part to this site's server, so only this script and the Clarity API
@@ -98,6 +99,42 @@
     show('form');
   }
 
+  // ── email-change/ ────────────────────────────────────────────────────────
+
+  function emailChange() {
+    // Nothing happens until the person presses the button, so a mail scanner
+    // that opens the link (and runs this page) can't change the address. The
+    // token stays usable until then: keep it out of the address bar.
+    history.replaceState(null, '', location.pathname + location.search);
+
+    var button = document.getElementById('use-address');
+    var alert = document.getElementById('change-alert');
+
+    function fail(message) {
+      show('confirm');
+      alert.textContent = message;
+      alert.hidden = false;
+      button.disabled = false;
+    }
+
+    button.addEventListener('click', function () {
+      alert.hidden = true;
+      button.disabled = true;
+      show('working');
+      post('/api/confirm-email-change', { token: token }).then(function (r) {
+        if (r.status === 200) return show(r.body.alreadyConfirmed ? 'already' : 'done');
+        if (r.status === 400) return show('expired');
+        if (r.status === 409) return show('taken');
+        if (r.status === 429 && r.body.message) return fail(r.body.message);
+        fail('Something went wrong on our side. Your address is unchanged; try again in a minute.');
+      }, function () {
+        fail("We couldn't reach Clarity. Your address is unchanged; check your connection and try again.");
+      });
+    });
+
+    show('confirm');
+  }
+
   // Opening another emailed link in a tab that already shows this page only
   // changes the part after "#", which doesn't reload it. Start over for it.
   window.addEventListener('hashchange', function () { location.reload(); });
@@ -109,5 +146,7 @@
     verify();
   } else if (page === 'reset') {
     reset();
+  } else if (page === 'email-change') {
+    emailChange();
   }
 })();
