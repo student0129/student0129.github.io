@@ -127,7 +127,7 @@
       marketing email.
     </p>
     <p>
-      We ask for your date of birth to confirm that you are at least 18. From version 1.8, the App asks for it when you create an account and does not create an account for anyone younger; earlier versions ask for your year of birth during setup, after the account is created. Wherever you enter a full date of birth, our servers refuse one that shows you are under 18. We keep it with your profile, where it also places you in an age group for comparisons.
+      We ask for your date of birth to confirm that you are at least 18. From version 1.8, the App asks for it when you create an account and does not create an account for anyone younger; earlier versions ask for your year of birth during setup, after the account is created. Our servers refuse a date of birth, a year of birth, or an age that shows you are under 18, wherever you enter it. We keep it with your profile, where it also places you in an age group for comparisons.
     </p>
 
     <h3>Profile and demographic information you provide</h3>
@@ -172,7 +172,7 @@
 
     <h3>Information collected automatically</h3>
     <p>
-      When the App communicates with our servers, we automatically receive limited technical information: the App's version and your device's operating system version (sent in a short line called the user agent), your IP address (used to route the connection, apply rate limits, and detect abuse), and the language and region the App is set to. Our server also keeps diagnostic logs of requests and errors: each request is logged with the time, which part of the service it was for, the result, how long it took, and the IP address it came from. We use this to operate the service, keep it secure, and fix problems. The logs are kept for <span class="todo">[LOG RETENTION PERIOD]</span>, then deleted.
+      When the App communicates with our servers, we automatically receive limited technical information: the App's version and your device's operating system version (sent in a short line called the user agent), your IP address (used to route the connection, apply rate limits, and detect abuse), and the language and region the App is set to. Our server also keeps diagnostic logs of requests and errors: each request is logged with the time, which part of the service it was for, the result, how long it took, and the IP address it came from. We use this to operate the service, keep it secure, and fix problems. The logs are kept for up to 14 days, then deleted.
     </p>
     <p>
       We also keep security audit records. Each attempt to sign in is recorded with the email address entered (also when no account uses it), whether it succeeded and, if not, why, the time, the IP address, and the device's user agent. Significant account events — such as sign-ups, password changes, and password reset requests — and changes to your profile, financial entries, and goals are recorded with the event type, the time, the account it relates to, and the IP address the request came from; a record of a sign-up also holds the email address entered, and a record of a change holds the previous and new values of the fields that changed. When a sign-up fails (for example, because the password is too weak, or because the date of birth shows the person is under 18), the record holds the email address entered, the IP address, and which details were not accepted and why, but never what was typed for them, such as the password or the date of birth. We use these records only to secure accounts, investigate suspicious activity, and meet our legal obligations. A daily clean-up deletes each one once it is 30 days old.
@@ -286,9 +286,9 @@
       legal bases under the GDPR / UK GDPR:
     </p>
     <ul>
-      <li><strong>Performance of a contract</strong> — to create and maintain your account and deliver the features you ask for.</li>
+      <li><strong>Performance of a contract</strong> — to create and maintain your account and deliver the features you ask for. In versions of the App before 1.8, which do not ask for your permission, this is also our basis for sending information to our AI provider for an AI feature you choose to use.</li>
       <li><strong>Legitimate interests</strong> — to secure the service, prevent abuse, diagnose faults, and improve the App, balanced against your rights.</li>
-      <li><strong>Consent</strong> — for optional information you choose to provide, such as demographic details, and for sending information to our AI provider when you use AI features, which the App asks you to allow first from version 1.8. You may withdraw consent at any time by removing that information, turning AI features off in Settings, or deleting your account.</li>
+      <li><strong>Consent</strong> — for optional information you choose to provide, such as demographic details, and, from version 1.8, which asks you first, for sending information to our AI provider when you use AI features. You may withdraw consent at any time by removing that information, turning AI features off in Settings, or deleting your account.</li>
       <li><strong>Legal obligation</strong> — where we must retain or disclose information to comply with applicable law.</li>
     </ul>
 
@@ -495,7 +495,7 @@
           </tr>
           <tr>
             <td>Server diagnostic logs, with the IP address of each request</td>
-            <td><span class="todo">[LOG RETENTION PERIOD]</span>, then deleted</td>
+            <td>Up to 14 days, then deleted</td>
           </tr>
           <tr>
             <td>Sessions that keep you signed in, with their IP address and user agent</td>
@@ -595,7 +595,7 @@
 
     <h2 id="children">16. Children's privacy</h2>
     <p>
-      The App is intended for adults. As set out in our <a href="terms.html">Terms of Service</a>, you must be at least 18 years old, or the age of majority in your jurisdiction if that is higher, to use it. From version 1.8, the App asks for your date of birth when you create an account and does not create an account for anyone under 18, and our servers refuse any full date of birth that shows you are under 18. The App is not directed to children. When someone under 18 tries to create an account, we do not keep the date of birth they entered; as with any sign-up that fails, a security record of the attempt, holding the email address entered, the IP address, and the reason it was refused, is kept for 30 days and then deleted (see the security audit records described in section 2). Apart from that record, we do not knowingly collect personal information from anyone under 18. If you believe someone under 18 has given us personal information, contact <a href="mailto:privacy@promontoryai.com">privacy@promontoryai.com</a> and we will delete it.
+      The App is intended for adults. As set out in our <a href="terms.html">Terms of Service</a>, you must be at least 18 years old, or the age of majority in your jurisdiction if that is higher, to use it. From version 1.8, the App asks for your date of birth when you create an account and does not create an account for anyone under 18, and, whichever version you use, our servers refuse a date of birth, a year of birth, or an age that shows you are under 18. Earlier versions create the account before they ask for a year of birth, so an account whose year of birth is refused keeps its name and email address until it is deleted. The App is not directed to children. When someone under 18 tries to create an account, we do not keep the date of birth they entered; as with any sign-up that fails, a security record of the attempt, holding the email address entered, the IP address, and the reason it was refused, is kept for 30 days and then deleted (see the security audit records described in section 2). Apart from that record, we do not knowingly collect personal information from anyone under 18. If you believe someone under 18 has given us personal information, contact <a href="mailto:privacy@promontoryai.com">privacy@promontoryai.com</a> and we will delete it.
     </p>
 
     <h2 id="international">17. International transfers</h2>
