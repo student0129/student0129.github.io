@@ -175,10 +175,10 @@
       When the App communicates with our servers, we automatically receive limited technical information: your device type and operating system version and the App version (sent in a short line called the user agent), your IP address (used to route the connection, apply rate limits, and detect abuse), the language and region the App is set to, and server-side diagnostic logs of requests and errors. We use this to operate the service, keep it secure, and fix problems.
     </p>
     <p>
-      We also keep security audit records. Each attempt to sign in is recorded with the email address entered (also when no account uses it), whether it succeeded and, if not, why, the time, the IP address, and the device's user agent. Significant account events — such as sign-ups, password changes, and password reset requests — and changes to your profile, financial entries, and goals are recorded with the event type, the time, the account it relates to, and the IP address the request came from; a record of a sign-up also holds the email address entered, and a record of a change holds the previous and new values of the fields that changed. We use these records only to secure accounts, investigate suspicious activity, and meet our legal obligations. We delete each one 30 days after it was made.
+      We also keep security audit records. Each attempt to sign in is recorded with the email address entered (also when no account uses it), whether it succeeded and, if not, why, the time, the IP address, and the device's user agent. Significant account events — such as sign-ups, password changes, and password reset requests — and changes to your profile, financial entries, and goals are recorded with the event type, the time, the account it relates to, and the IP address the request came from; a record of a sign-up also holds the email address entered, and a record of a change holds the previous and new values of the fields that changed. When a sign-up fails (for example, because the password is too weak, or because the date of birth shows the person is under 18), the record holds the email address entered, the IP address, and which details were not accepted and why, but never what was typed for them, such as the password or the date of birth. We use these records only to secure accounts, investigate suspicious activity, and meet our legal obligations. A daily clean-up deletes each one once it is 30 days old.
     </p>
     <p>
-      To keep you signed in, we keep a session for each device you sign in on. Each time the App renews it, which it does as you use the App, we make a new record of the session with the IP address and the device's user agent at that moment, and the previous record ends. We delete each record 7 days after it ends — when it is replaced, when you sign out, when it is ended for security (for example, after a password reset), or when it expires 90 days after it was made — so none is kept for more than 97 days. Deleting your account deletes its sessions straight away.
+      To keep you signed in, we keep a session for each device you sign in on. Each time the App renews it, which it does as you use the App, we make a new record of the session with the IP address and the device's user agent at that moment, and the previous record ends. A daily clean-up deletes each record once 7 days have passed since it ended — when it was replaced, when you signed out, when it was ended for security (for example, after a password reset), or when it expired 90 days after it was made — so a record is kept for about 97 days at most. Deleting your account deletes its sessions straight away.
     </p>
 
     <h3>Notifications</h3>
@@ -499,11 +499,11 @@
           </tr>
           <tr>
             <td>Sessions that keep you signed in, with their IP address and user agent</td>
-            <td>7 days after each one ends or expires, so never more than 97 days; deleted straight away when you delete your account</td>
+            <td>Deleted by a daily clean-up 7 days after each one ends or expires, so about 97 days at most; deleted straight away when you delete your account</td>
           </tr>
           <tr>
             <td>Security audit records</td>
-            <td>30 days, then deleted; when you delete your account, the account reference, the IP address, the email address entered, the user agent, and any recorded values are cleared straight away</td>
+            <td>Deleted by a daily clean-up once 30 days old. When you delete your account, the records linked to it lose the account reference, the IP address, the email address entered, the user agent, and any recorded values straight away; a record of an attempt that was never linked to an account (a sign-up that failed, or a sign-in that did not match an account) keeps what it holds, including the email address entered and the IP address, until its 30 days pass</td>
           </tr>
           <tr>
             <td>Records we are legally required to keep</td>
@@ -542,7 +542,7 @@
       immediately, it is not a deactivation, and it cannot be undone.
     </p>
     <p>
-      Two narrow exceptions, both required to run the service responsibly. Residual copies may persist in encrypted backups for up to 30 days, after which those backups are deleted. And our security audit records — sign-ins, password changes, the deletion itself — are kept for up to 30 days for fraud prevention and legal compliance, but the link to you is severed at the moment of deletion: the account reference, the IP address, the email address entered, the user agent, and any recorded values are cleared, leaving a dated event and nothing that identifies you.
+      Two narrow exceptions, both required to run the service responsibly. Residual copies may persist in encrypted backups for up to 30 days, after which those backups are deleted. And our security audit records — sign-ins, password changes, the deletion itself — are kept for 30 days for fraud prevention and legal compliance, but the records linked to your account lose that link at the moment of deletion: the account reference, the IP address, the email address entered, the user agent, and any recorded values are cleared, leaving a dated event and nothing that identifies you. Records of attempts that were never linked to an account — a sign-up that failed, or a sign-in that did not match an account — are not changed when you delete your account: they keep the email address entered, the IP address, and, for a sign-in, the user agent, until they are deleted 30 days after they were made.
     </p>
     <p>
       Deleting your account does not cancel a Subscription. If one is still running, Apple keeps telling us about it; we keep what Apple tells us, with no link to you, so that it can be restored to a Clarity account signed in with the same Apple Account, and we delete it after 90 days if no account restores it.
@@ -595,7 +595,7 @@
 
     <h2 id="children">16. Children's privacy</h2>
     <p>
-      The App is intended for adults. As set out in our <a href="terms.html">Terms of Service</a>, you must be at least 18 years old, or the age of majority in your jurisdiction if that is higher, to use it. We ask for your date of birth when you create an account, and we do not create an account for anyone under 18. The App is not directed to children, and we do not knowingly collect personal information from anyone under 18. If you believe someone under 18 has given us personal information, contact <a href="mailto:privacy@promontoryai.com">privacy@promontoryai.com</a> and we will delete it.
+      The App is intended for adults. As set out in our <a href="terms.html">Terms of Service</a>, you must be at least 18 years old, or the age of majority in your jurisdiction if that is higher, to use it. We ask for your date of birth when you create an account, and we do not create an account for anyone under 18. The App is not directed to children. When someone under 18 tries to create an account, we do not keep the date of birth they entered; as with any sign-up that fails, a security record of the attempt, holding the email address entered, the IP address, and the reason it was refused, is kept for 30 days and then deleted (see the security audit records described in section 2). Apart from that record, we do not knowingly collect personal information from anyone under 18. If you believe someone under 18 has given us personal information, contact <a href="mailto:privacy@promontoryai.com">privacy@promontoryai.com</a> and we will delete it.
     </p>
 
     <h2 id="international">17. International transfers</h2>
