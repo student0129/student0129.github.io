@@ -406,14 +406,20 @@
       keeps — your financial profile (income, balances, net worth), the last version of each
       screen it showed you (such as your goals and their progress, your statements, score history,
       household, and Your questions), text written by AI (explanations, summaries, and insights),
-      your assistant conversation, and changes waiting to be sent — is encrypted at rest with AES-
-      GCM under a 256-bit key that is generated on your device, held in the Keychain, and never
+      your assistant conversation, and changes waiting to be sent — is encrypted at rest with AES-GCM under a 256-bit key that is generated on your device, held in the Keychain, and never
       leaves it or is transmitted to us. Signing out erases these copies. If your session ends
       without you signing out (for example, after you change your password on another device),
       changes waiting to be sent are kept, encrypted, and sent only if you sign in to the same
       account again on that device. The copy of your assistant conversation holds no message older
       than 30 days, and deleting the conversation in the App erases it from your device as well as
-      from our servers. Removing the App removes this local copy.
+      from our servers. Removing the App removes this encrypted copy. iOS does not remove what the App holds in the Keychain when the App is removed: your sign-in with its account record, the key of the local copy, and the Lock Clarity setting stay on the device. From version 1.8, the App erases them, and ends that session on our servers, the first time it is opened after being installed again; earlier versions keep them, and open your account again without asking for your password.
+    </p>
+    <p>
+      Versions before 1.8 could also leave copies of our servers' answers (such as your
+      balances, income, goals, and household) in the web cache iOS keeps for the App, which the
+      App did not encrypt and signing out did not empty. From version 1.8, the App does not use
+      that cache, and it empties what earlier versions left there the first time it is opened
+      and at every sign-out.
     </p>
     <p>
       From version 1.8, the App also keeps on your device, for each account, whether you allowed AI features (see <a href="#ai">AI features</a>).
@@ -550,9 +556,7 @@
     <p>
       If you cannot get into the App, email
       <a href="mailto:privacy@promontoryai.com">privacy@promontoryai.com</a> from the address on
-      your account and we will delete it for you. Deleting the App from your device removes the
-      local copy described in <a href="#security">Data security</a>, but does not by itself delete
-      your account from our servers.
+      your account and we will delete it for you. Deleting the App from your device removes the encrypted local copy described in <a href="#security">Data security</a>, but not what the App holds in the iOS Keychain (see <a href="#security">Data security</a>), and it does not by itself delete your account from our servers.
     </p>
 
     <h2 id="eea-uk">14. Additional rights in the EEA and UK</h2>
