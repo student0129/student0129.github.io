@@ -406,7 +406,7 @@
       screen it showed you (such as your goals and their progress, your statements, score history,
       household, and Your questions), text written by AI (explanations, summaries, and insights),
       your assistant conversation, and changes waiting to be sent — is encrypted at rest with AES-GCM under a 256-bit key that is generated on your device, held in the Keychain, and never
-      leaves it or is transmitted to us. The App also keeps, unencrypted, its settings (such as language, theme, notifications, and Lock Clarity), the retirement age you choose in Your questions, your device's push token, which account the copy on the device belongs to, when it last synced and when you last opened Activity, and the words of a purchase screen until they are sent to us. Signing out erases these copies. If your session ends
+      leaves it or is transmitted to us. Signing out erases these copies. If your session ends
       without you signing out (for example, after you change your password on another device),
       changes waiting to be sent are kept, encrypted, and sent only if you sign in to the same
       account again on that device. The copy of your assistant conversation holds no message older
@@ -419,6 +419,16 @@
       App did not encrypt and signing out did not empty. From version 1.8, the App does not use
       that cache, and it empties what earlier versions left there the first time it is opened
       and at every sign-out.
+    </p>
+    <p>
+      The App also keeps, unencrypted, its settings (such as language, theme, notifications, and
+      Lock Clarity), the retirement age you choose in Your questions, your device's push token,
+      which account the copy on the device belongs to, when it last synced and when you last
+      opened Activity, and the words of a purchase screen until they are sent to us (or, for a
+      purchase that is never completed, such as one awaiting approval with Ask to Buy, until the
+      App is removed). Signing out erases which account the copy belongs to, when it last
+      synced, and when you last opened Activity; the rest stays on the device after you sign
+      out.
     </p>
     <p>
       From version 1.8, the App also keeps on your device, for each account, whether you allowed AI features (see <a href="#ai">AI features</a>).
