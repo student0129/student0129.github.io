@@ -46,7 +46,7 @@
     <p class="label">Legal</p>
     <h1 class="doc__title">Privacy Policy</h1>
     <div class="doc__meta">
-      <span>Last updated: December 17, 2026</span>
+      <span>Last updated: <span class="todo">[MERGE DATE]</span></span>
       <span>Effective: August 31, 2026</span>
       <span>Applies to: Clarity for iOS (com.promontoryai.Clarity)</span>
     </div>
@@ -62,6 +62,20 @@
         don't connect to your bank. You can delete your account and its data from inside the app
         at any time. The detail is below.
       </p>
+    </div>
+
+    <div class="callout">
+      <p class="label">Language</p>
+      <p>This document is in English, and the English text is the binding version.</p>
+      <ul>
+        <li lang="es">Español: Este documento está redactado en inglés; la versión en inglés es la vinculante.</li>
+        <li lang="fr">Français : Ce document est rédigé en anglais ; seule la version anglaise fait foi.</li>
+        <li lang="de">Deutsch: Dieses Dokument ist auf Englisch verfasst; verbindlich ist allein die englische Fassung.</li>
+        <li lang="it">Italiano: Questo documento è redatto in inglese; fa fede esclusivamente la versione inglese.</li>
+        <li lang="ja">日本語：本書は英語で作成されており、法的拘束力を持つのは英語版です。</li>
+        <li lang="pt">Português: Este documento foi redigido em inglês; a versão em inglês é a que tem valor vinculante.</li>
+        <li lang="fa" dir="rtl">فارسی: این سند به زبان انگلیسی نوشته شده است و نسخهٔ انگلیسی آن نسخهٔ معتبر و الزام‌آور است.</li>
+      </ul>
     </div>
 
     <ul class="toc">
@@ -105,25 +119,20 @@
 
     <h3>Account information you provide</h3>
     <p>
-      When you create an account, you provide your name and email address, and you choose a
-      password. You may also give a phone number; it is optional, and nothing in the App
-      requires it. We store your password only as a salted cryptographic hash — we never
-      store or have access to the password itself.
+      When you create an account, you provide your name, email address, and date of birth, and you choose a password. You may also give a phone number; it is optional, and nothing in the App requires it. We store your password only as a salted cryptographic hash — we never store or have access to the password itself.
     </p>
     <p>
       We use your email address to sign you in and to send account emails: a link to confirm the
       address when you sign up, and a password-reset link when you ask for one. We do not send
       marketing email.
     </p>
+    <p>
+      We ask for your date of birth to confirm that you are at least 18; we do not create an account for anyone younger. We keep it with your profile, where it also places you in an age group for comparisons.
+    </p>
 
     <h3>Profile and demographic information you provide</h3>
     <p>
-      During onboarding and in Settings, you may optionally provide details that let the App place
-      your position in context — for example your date or year of birth, gender, ZIP or postal
-      code, city, state, and country, education level, occupation and industry, years of work
-      experience, household size, marital status, and number of dependents. These fields are
-      optional; the App works without them, though comparison features are less precise if they
-      are left blank.
+      During onboarding and in Settings, you may optionally provide details that let the App place your position in context — for example your gender, ZIP or postal code, city, state, and country, education level, occupation and industry, years of work experience, household size, marital status, and number of dependents. These fields are optional; the App works without them, though comparison features are less precise if they are left blank.
     </p>
 
     <h3>Financial information you provide</h3>
@@ -151,7 +160,7 @@
 
     <h3>Statements you scan</h3>
     <p>
-      If you choose to scan a statement or pay stub, the App reads it on your device: the picture or file stays on your device and is not uploaded. Before anything is sent, the App removes your name, street address, city and ZIP code, email addresses, phone numbers, and account, card, and Social Security numbers from the text it read, as far as it can recognise them; the last four digits of an account number stay on your device, to match the statement to your account. The remaining text of the first two pages is sent to our servers, which remove any such numbers that remain and pass it to our AI provider to read the figures printed on it. We don’t store that text or what was read from it: only the figures you confirm are saved, like any figures you type in. Our AI provider processes it under its commercial terms, which don’t allow it to train its models on it; it may keep it for a limited time to detect abuse, and then deletes it.
+      If you choose to scan a statement or pay stub, the App reads it on your device: the picture or file stays on your device and is not uploaded. Reading the figures uses our AI provider, so the App asks for your permission first (see <a href="#ai">AI features</a>). Before anything is sent, the App removes from the text it read, as far as it can recognise them, your name, street addresses, cities and ZIP or postal codes, dates of birth, email addresses, phone numbers, and account, card, and Social Security numbers, including the formats common outside the United States; the last four digits of an account number stay on your device, to match the statement to your account. Recognition is not perfect, so a detail can occasionally remain. The remaining text of the first two pages is sent to our servers, which remove any such numbers that remain and pass it to our AI provider to read the figures printed on it. We don’t store that text or what was read from it: only the figures you confirm are saved, like any figures you type in. Our AI provider processes it under its commercial terms, which don’t allow it to train its models on it; it may keep it for a limited time to detect abuse, and then deletes it.
     </p>
 
     <h3>Support communications</h3>
@@ -163,20 +172,13 @@
 
     <h3>Information collected automatically</h3>
     <p>
-      When the App communicates with our servers, we automatically receive limited technical
-      information: your device type and operating system version, the App version, your IP address
-      (used to route the connection, apply rate limits, and detect abuse), the language and region
-      the App is set to, and server-side diagnostic logs of requests and errors. We use this to
-      operate the service, keep it secure, and fix problems.
+      When the App communicates with our servers, we automatically receive limited technical information: your device type and operating system version and the App version (sent in a short line called the user agent), your IP address (used to route the connection, apply rate limits, and detect abuse), the language and region the App is set to, and server-side diagnostic logs of requests and errors. We use this to operate the service, keep it secure, and fix problems.
     </p>
     <p>
-      We also keep security audit records of significant account events — such as sign-ins,
-      password changes, and password reset attempts — and of changes to your profile, financial
-      entries, and goals. Each record holds the event type, the time, the account it relates to,
-      and the IP address the request came from; a record of a change also holds the previous and
-      new values of the fields that changed. We use these records only to secure accounts,
-      investigate suspicious activity, and meet our legal obligations. We delete
-      each one 30 days after it was made.
+      We also keep security audit records. Each attempt to sign in is recorded with the email address entered (also when no account uses it), whether it succeeded and, if not, why, the time, the IP address, and the device's user agent. Significant account events — such as sign-ups, password changes, and password reset requests — and changes to your profile, financial entries, and goals are recorded with the event type, the time, the account it relates to, and the IP address the request came from; a record of a sign-up also holds the email address entered, and a record of a change holds the previous and new values of the fields that changed. We use these records only to secure accounts, investigate suspicious activity, and meet our legal obligations. We delete each one 30 days after it was made.
+    </p>
+    <p>
+      To keep you signed in, we keep a session for each device you sign in on. Each time the App renews it, which it does as you use the App, we make a new record of the session with the IP address and the device's user agent at that moment, and the previous record ends. We delete each record 7 days after it ends — when it is replaced, when you sign out, when it is ended for security (for example, after a password reset), or when it expires 90 days after it was made — so none is kept for more than 97 days. Deleting your account deletes its sessions straight away.
     </p>
 
     <h3>Notifications</h3>
@@ -286,19 +288,18 @@
     <ul>
       <li><strong>Performance of a contract</strong> — to create and maintain your account and deliver the features you ask for.</li>
       <li><strong>Legitimate interests</strong> — to secure the service, prevent abuse, diagnose faults, and improve the App, balanced against your rights.</li>
-      <li><strong>Consent</strong> — for optional information you choose to provide, such as demographic details. You may withdraw consent at any time by removing that information or deleting your account.</li>
+      <li><strong>Consent</strong> — for optional information you choose to provide, such as demographic details, and for sending information to our AI provider when you use AI features, which the App asks you to allow first. You may withdraw consent at any time by removing that information, turning AI features off in Settings, or deleting your account.</li>
       <li><strong>Legal obligation</strong> — where we must retain or disclose information to comply with applicable law.</li>
     </ul>
 
     <h2 id="ai">6. AI features</h2>
     <p>
-      Some features — written explanations of your scores, summaries, translations, and the
-      in-app assistant — are produced with the help of a third-party large language model provider
-      (currently Anthropic, PBC). How this works matters, so we are specific:
+      Some features — written explanations of your scores, summaries, translations, reading the statements you scan, and the in-app assistant — are produced with the help of a third-party large language model provider (currently Anthropic, PBC). How this works matters, so we are specific:
     </p>
     <ul>
-      <li><strong>Financial figures only.</strong> The information sent for processing consists of financial metrics, the text of your own questions, and the text of statements you choose to scan with personal details removed. Your name, email address, and phone number are not sent.</li>
-      <li><strong>Scanned statements.</strong> When you scan a statement, the text of its first pages, with your name, address, and account numbers removed, is sent so that the figures printed on it can be read. It is used only to show you those figures to confirm, and it is not stored.</li>
+      <li><strong>Your permission.</strong> The first time you use an AI feature — the assistant, statement scanning, or AI-written explanations and summaries — the App tells you that it uses Anthropic and what is sent, and asks whether you allow it. If you don't, those features stay off, nothing is sent to Anthropic for them, and the App tells you where to turn them on. You can change your choice at any time in Settings. The App keeps your choice on your device, for each account.</li>
+      <li><strong>Financial figures only.</strong> The information sent for processing consists of financial metrics, the text of your own questions, and the text of statements you choose to scan with personal details removed. Your name, email address, and phone number are not sent. When the assistant is given a snapshot of your figures, your accounts and debts are described only by their kind, such as "a mortgage" or "a savings account": the names you gave them, their lenders and institutions, and addresses are not sent.</li>
+      <li><strong>Scanned statements.</strong> When you scan a statement, the text of its first pages, with your name, address, account numbers, and other personal details removed as far as the App can recognise them, is sent so that the figures printed on it can be read. It is used only to show you those figures to confirm, and it is not stored.</li>
       <li><strong>No training on your data.</strong> Under our agreement with the provider, information sent through the API is not used to train their models.</li>
       <li><strong>Conversation memory.</strong> So that the assistant can follow a conversation, recent messages from your chat history are replayed as context along with a current snapshot of your figures.</li>
       <li><strong>Generated output is stored.</strong> Explanations and summaries are cached against your account, per language, so the App does not regenerate them on every screen.</li>
@@ -341,7 +342,7 @@
             <td>Render Services, Inc.</td>
             <td>Application hosting and managed database</td>
             <td>All information stored by the App</td>
-            <td>United States</td>
+            <td>Germany (Frankfurt, European Union)</td>
           </tr>
           <tr>
             <td>Anthropic, PBC</td>
@@ -358,7 +359,7 @@
           <tr>
             <td>Apple Inc.</td>
             <td>App Store distribution; processing Subscription payments and telling us their state (App Store Server Notifications and the App Store Server API); delivery of the notifications you turn on; and any crash or usage diagnostics you have chosen to share with developers in iOS Settings</td>
-            <td>For Subscriptions, your Clarity account identifier and Apple's identifiers for the purchase. For notifications, your device's push token and the notification text (your old and new scores). Otherwise governed by Apple's own privacy policy and your iOS settings</td>
+            <td>For Subscriptions, your Clarity account identifier and Apple's identifiers for the purchase. For notifications, your device's push token and the notification text: your old and new scores and what moved them; for a goal reminder, the goal's name, target date, and amounts; and the reminder before a free trial ends, with the plan, the date, and the price. Otherwise governed by Apple's own privacy policy and your iOS settings</td>
             <td>United States</td>
           </tr>
         </tbody>
@@ -413,6 +414,9 @@
       account again on that device. The copy of your assistant conversation holds no message older
       than 30 days, and deleting the conversation in the App erases it from your device as well as
       from our servers. Removing the App removes this local copy.
+    </p>
+    <p>
+      The App also keeps on your device, for each account, whether you allowed AI features (see <a href="#ai">AI features</a>).
     </p>
     <p>
       If you add the Clarity widget to your Home Screen, the App leaves your two scores and the
@@ -482,16 +486,24 @@
             <td>Until you delete your account</td>
           </tr>
           <tr>
+            <td>A Subscription record not linked to any account (for example, one still running when the account that bought it was deleted)</td>
+            <td>90 days, then deleted, unless a Clarity account restores it first</td>
+          </tr>
+          <tr>
             <td>Apple's notifications about purchases (their type and Apple's identifiers, not your name or email)</td>
-            <td>Kept to recognise one Apple sends twice</td>
+            <td>90 days, to recognise one Apple sends twice, then deleted</td>
           </tr>
           <tr>
             <td>Server diagnostic logs</td>
             <td>A short rolling window for operations and abuse prevention</td>
           </tr>
           <tr>
+            <td>Sessions that keep you signed in, with their IP address and user agent</td>
+            <td>7 days after each one ends or expires, so never more than 97 days; deleted straight away when you delete your account</td>
+          </tr>
+          <tr>
             <td>Security audit records</td>
-            <td>30 days, then deleted; when you delete your account, the account reference, the IP address, and any recorded values are cleared straight away</td>
+            <td>30 days, then deleted; when you delete your account, the account reference, the IP address, the email address entered, the user agent, and any recorded values are cleared straight away</td>
           </tr>
           <tr>
             <td>Records we are legally required to keep</td>
@@ -530,12 +542,10 @@
       immediately, it is not a deactivation, and it cannot be undone.
     </p>
     <p>
-      Two narrow exceptions, both required to run the service responsibly. Residual copies may
-      persist in encrypted backups for up to 30 days, after which those backups are deleted. And our
-      security audit records — sign-ins, password changes, the deletion itself — are kept for up to
-      30 days for fraud prevention and legal compliance, but the link to you is
-      severed at the moment of deletion: the account reference, the IP address, and any recorded
-      values are cleared, leaving a dated event and nothing that identifies you.
+      Two narrow exceptions, both required to run the service responsibly. Residual copies may persist in encrypted backups for up to 30 days, after which those backups are deleted. And our security audit records — sign-ins, password changes, the deletion itself — are kept for up to 30 days for fraud prevention and legal compliance, but the link to you is severed at the moment of deletion: the account reference, the IP address, the email address entered, the user agent, and any recorded values are cleared, leaving a dated event and nothing that identifies you.
+    </p>
+    <p>
+      Deleting your account does not cancel a Subscription. If one is still running, Apple keeps telling us about it; we keep what Apple tells us, with no link to you, so that it can be restored to a Clarity account signed in with the same Apple Account, and we delete it after 90 days if no account restores it.
     </p>
     <p>
       If you cannot get into the App, email
@@ -585,23 +595,12 @@
 
     <h2 id="children">16. Children's privacy</h2>
     <p>
-      The App is intended for adults. As set out in our <a href="terms.html">Terms of Service</a>,
-      you must be at least 18 years old, or the age of majority in your jurisdiction, to use it.
-      The App is not directed to children, and we do not knowingly collect personal information
-      from anyone under 13, or from anyone under the minimum age required in their jurisdiction.
-      If you believe a child has provided us with personal information, contact
-      <a href="mailto:privacy@promontoryai.com">privacy@promontoryai.com</a> and we will delete it.
+      The App is intended for adults. As set out in our <a href="terms.html">Terms of Service</a>, you must be at least 18 years old, or the age of majority in your jurisdiction if that is higher, to use it. We ask for your date of birth when you create an account, and we do not create an account for anyone under 18. The App is not directed to children, and we do not knowingly collect personal information from anyone under 18. If you believe someone under 18 has given us personal information, contact <a href="mailto:privacy@promontoryai.com">privacy@promontoryai.com</a> and we will delete it.
     </p>
 
     <h2 id="international">17. International transfers</h2>
     <p>
-      We operate from the United States, and our servers and service providers are located there,
-      except our email delivery provider, which is located in Switzerland.
-      If you use the App from outside the United States, your information will be transferred to,
-      processed, and stored in the United States, where data protection laws may differ from those
-      in your country. Where required, we rely on appropriate safeguards for such transfers,
-      including the European Commission's Standard Contractual Clauses and the UK Addendum. You
-      may request a copy of the safeguards we use by contacting us.
+      Promontory AI, LLC is based in the United States. The App's servers and database are hosted by Render in Frankfurt, Germany, in the European Union, and that is where the information stored by the App is kept. Some information is also processed elsewhere by the service providers listed in <a href="#sharing">section 7</a>: in the United States by Anthropic, for AI features, and by Apple, for Subscriptions and notifications; and in Switzerland by Proton AG, for account emails. We may also access information from the United States to run and support the App. If you use the App from another country, your information is transferred to these countries, whose data protection laws may differ from those in your country. Where required, we rely on appropriate safeguards for such transfers, including the European Commission's Standard Contractual Clauses and the UK Addendum. You may request a copy of the safeguards we use by contacting us.
     </p>
 
     <h2 id="changes">18. Changes to this policy</h2>
