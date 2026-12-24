@@ -402,17 +402,16 @@
     <p>
       The App keeps a local copy of your information so it opens quickly, works without a
       connection, and can hold changes you make while you are offline until they are sent. Your
-      authentication tokens and account record are stored in the iOS Keychain. Everything else it
-      keeps — your financial profile (income, balances, net worth), the last version of each
+      authentication tokens and account record are stored in the iOS Keychain. Your financial information and the other content it keeps — your financial profile (income, balances, net worth), the last version of each
       screen it showed you (such as your goals and their progress, your statements, score history,
       household, and Your questions), text written by AI (explanations, summaries, and insights),
       your assistant conversation, and changes waiting to be sent — is encrypted at rest with AES-GCM under a 256-bit key that is generated on your device, held in the Keychain, and never
-      leaves it or is transmitted to us. Signing out erases these copies. If your session ends
+      leaves it or is transmitted to us. The App also keeps, unencrypted, its settings (such as language, theme, notifications, and Lock Clarity), the retirement age you choose in Your questions, your device's push token, which account the copy on the device belongs to, when it last synced and when you last opened Activity, and the words of a purchase screen until they are sent to us. Signing out erases these copies. If your session ends
       without you signing out (for example, after you change your password on another device),
       changes waiting to be sent are kept, encrypted, and sent only if you sign in to the same
       account again on that device. The copy of your assistant conversation holds no message older
       than 30 days, and deleting the conversation in the App erases it from your device as well as
-      from our servers. Removing the App removes this encrypted copy. iOS does not remove what the App holds in the Keychain when the App is removed: your sign-in with its account record, the key of the local copy, and the Lock Clarity setting stay on the device. From version 1.8, the App erases them, and ends that session on our servers, the first time it is opened after being installed again; earlier versions keep them, and open your account again without asking for your password.
+      from our servers. Removing the App removes this encrypted copy. iOS does not remove what the App holds in the Keychain when the App is removed: your sign-in with its account record, the key of the local copy, and the Lock Clarity setting stay on the device. From version 1.8, the App erases them the first time it is opened after being installed again, and asks our servers to end that session (if it cannot reach them at that moment, the session ends when it expires); earlier versions keep them, and open your account again without asking for your password.
     </p>
     <p>
       Versions before 1.8 could also leave copies of our servers' answers (such as your
