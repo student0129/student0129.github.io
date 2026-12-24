@@ -119,7 +119,7 @@
 
     <h3>Account information you provide</h3>
     <p>
-      When you create an account, you provide your name, email address, and date of birth, and you choose a password. You may also give a phone number; it is optional, and nothing in the App requires it. We store your password only as a salted cryptographic hash — we never store or have access to the password itself.
+      When you create an account, you provide your name and email address, and you choose a password; from version 1.8 of the App, you also give your date of birth. You may also give a phone number; it is optional, and nothing in the App requires it. We store your password only as a salted cryptographic hash — we never store or have access to the password itself.
     </p>
     <p>
       We use your email address to sign you in and to send account emails: a link to confirm the
@@ -127,7 +127,7 @@
       marketing email.
     </p>
     <p>
-      We ask for your date of birth to confirm that you are at least 18; we do not create an account for anyone younger. We keep it with your profile, where it also places you in an age group for comparisons.
+      We ask for your date of birth to confirm that you are at least 18. From version 1.8, the App asks for it when you create an account and does not create an account for anyone younger; earlier versions ask for your year of birth during setup, after the account is created. Wherever you enter a full date of birth, our servers refuse one that shows you are under 18. We keep it with your profile, where it also places you in an age group for comparisons.
     </p>
 
     <h3>Profile and demographic information you provide</h3>
@@ -160,7 +160,7 @@
 
     <h3>Statements you scan</h3>
     <p>
-      If you choose to scan a statement or pay stub, the App reads it on your device: the picture or file stays on your device and is not uploaded. Reading the figures uses our AI provider, so the App asks for your permission first (see <a href="#ai">AI features</a>). Before anything is sent, the App removes from the text it read, as far as it can recognise them, your name, street addresses, cities and ZIP or postal codes, dates of birth, email addresses, phone numbers, and account, card, and Social Security numbers, including the formats common outside the United States; the last four digits of an account number stay on your device, to match the statement to your account. Recognition is not perfect, so a detail can occasionally remain. The remaining text of the first two pages is sent to our servers, which remove any such numbers that remain and pass it to our AI provider to read the figures printed on it. We don’t store that text or what was read from it: only the figures you confirm are saved, like any figures you type in. Our AI provider processes it under its commercial terms, which don’t allow it to train its models on it; it may keep it for a limited time to detect abuse, and then deletes it.
+      If you choose to scan a statement or pay stub, the App reads it on your device: the picture or file stays on your device and is not uploaded. Reading the figures uses our AI provider, so, from version 1.8, the App asks for your permission first (see <a href="#ai">AI features</a>). Before anything is sent, the App removes from the text it read, as far as it can recognise them, your name, street addresses, cities and ZIP or postal codes, email addresses, phone numbers, and account, card, and Social Security numbers, and, from version 1.8, also dates of birth and the formats of these details common outside the United States; the last four digits of an account number stay on your device, to match the statement to your account. Recognition is not perfect, so a detail can occasionally remain. The remaining text of the first two pages is sent to our servers, which remove any such numbers that remain and pass it to our AI provider to read the figures printed on it. We don’t store that text or what was read from it: only the figures you confirm are saved, like any figures you type in. Our AI provider processes it under its commercial terms, which don’t allow it to train its models on it; it may keep it for a limited time to detect abuse, and then deletes it.
     </p>
 
     <h3>Support communications</h3>
@@ -172,7 +172,7 @@
 
     <h3>Information collected automatically</h3>
     <p>
-      When the App communicates with our servers, we automatically receive limited technical information: your device type and operating system version and the App version (sent in a short line called the user agent), your IP address (used to route the connection, apply rate limits, and detect abuse), the language and region the App is set to, and server-side diagnostic logs of requests and errors. We use this to operate the service, keep it secure, and fix problems.
+      When the App communicates with our servers, we automatically receive limited technical information: the App's version and your device's operating system version (sent in a short line called the user agent), your IP address (used to route the connection, apply rate limits, and detect abuse), and the language and region the App is set to. Our server also keeps diagnostic logs of requests and errors: each request is logged with the time, which part of the service it was for, the result, how long it took, and the IP address it came from. We use this to operate the service, keep it secure, and fix problems. The logs are kept for <span class="todo">[LOG RETENTION PERIOD]</span>, then deleted.
     </p>
     <p>
       We also keep security audit records. Each attempt to sign in is recorded with the email address entered (also when no account uses it), whether it succeeded and, if not, why, the time, the IP address, and the device's user agent. Significant account events — such as sign-ups, password changes, and password reset requests — and changes to your profile, financial entries, and goals are recorded with the event type, the time, the account it relates to, and the IP address the request came from; a record of a sign-up also holds the email address entered, and a record of a change holds the previous and new values of the fields that changed. When a sign-up fails (for example, because the password is too weak, or because the date of birth shows the person is under 18), the record holds the email address entered, the IP address, and which details were not accepted and why, but never what was typed for them, such as the password or the date of birth. We use these records only to secure accounts, investigate suspicious activity, and meet our legal obligations. A daily clean-up deletes each one once it is 30 days old.
@@ -195,7 +195,7 @@
     <p>
       With goal reminders on, we use your goals (their names, amounts, monthly plans, target
       dates, and when you last updated them) to tell you when a goal's target date is 30 days away
-      or the goal falls behind pace; the notification shows the goal's name and the amounts. We
+      or the goal falls behind pace; the notification shows the goal's name with either the days left and how far along the goal is, or its target date and the monthly amounts needed and planned. We
       keep a record of each goal reminder sent, so that you get each one once and at most one a
       week.
     </p>
@@ -288,7 +288,7 @@
     <ul>
       <li><strong>Performance of a contract</strong> — to create and maintain your account and deliver the features you ask for.</li>
       <li><strong>Legitimate interests</strong> — to secure the service, prevent abuse, diagnose faults, and improve the App, balanced against your rights.</li>
-      <li><strong>Consent</strong> — for optional information you choose to provide, such as demographic details, and for sending information to our AI provider when you use AI features, which the App asks you to allow first. You may withdraw consent at any time by removing that information, turning AI features off in Settings, or deleting your account.</li>
+      <li><strong>Consent</strong> — for optional information you choose to provide, such as demographic details, and for sending information to our AI provider when you use AI features, which the App asks you to allow first from version 1.8. You may withdraw consent at any time by removing that information, turning AI features off in Settings, or deleting your account.</li>
       <li><strong>Legal obligation</strong> — where we must retain or disclose information to comply with applicable law.</li>
     </ul>
 
@@ -297,7 +297,7 @@
       Some features — written explanations of your scores, summaries, translations, reading the statements you scan, and the in-app assistant — are produced with the help of a third-party large language model provider (currently Anthropic, PBC). How this works matters, so we are specific:
     </p>
     <ul>
-      <li><strong>Your permission.</strong> The first time you use an AI feature — the assistant, statement scanning, or AI-written explanations and summaries — the App tells you that it uses Anthropic and what is sent, and asks whether you allow it. If you don't, those features stay off, nothing is sent to Anthropic for them, and the App tells you where to turn them on. You can change your choice at any time in Settings. The App keeps your choice on your device, for each account.</li>
+      <li><strong>Your permission.</strong> From version 1.8, the first time you use an AI feature — the assistant, statement scanning, or AI-written explanations and summaries — the App tells you that it uses Anthropic and what is sent, and asks whether you allow it. If you don't, those features stay off, nothing is sent to Anthropic for them, and the App tells you where to turn them on. You can change your choice at any time in Settings. The App keeps your choice on your device, for each account. Earlier versions of the App do not ask: using an AI feature in them sends what this section describes.</li>
       <li><strong>Financial figures only.</strong> The information sent for processing consists of financial metrics, the text of your own questions, and the text of statements you choose to scan with personal details removed. Your name, email address, and phone number are not sent. When the assistant is given a snapshot of your figures, your accounts and debts are described only by their kind, such as "a mortgage" or "a savings account": the names you gave them, their lenders and institutions, and addresses are not sent.</li>
       <li><strong>Scanned statements.</strong> When you scan a statement, the text of its first pages, with your name, address, account numbers, and other personal details removed as far as the App can recognise them, is sent so that the figures printed on it can be read. It is used only to show you those figures to confirm, and it is not stored.</li>
       <li><strong>No training on your data.</strong> Under our agreement with the provider, information sent through the API is not used to train their models.</li>
@@ -359,7 +359,7 @@
           <tr>
             <td>Apple Inc.</td>
             <td>App Store distribution; processing Subscription payments and telling us their state (App Store Server Notifications and the App Store Server API); delivery of the notifications you turn on; and any crash or usage diagnostics you have chosen to share with developers in iOS Settings</td>
-            <td>For Subscriptions, your Clarity account identifier and Apple's identifiers for the purchase. For notifications, your device's push token and the notification text: your old and new scores and what moved them; for a goal reminder, the goal's name, target date, and amounts; and the reminder before a free trial ends, with the plan, the date, and the price. Otherwise governed by Apple's own privacy policy and your iOS settings</td>
+            <td>For Subscriptions, your Clarity account identifier and Apple's identifiers for the purchase. For notifications, your device's push token and the notification text: your old and new scores and what moved them; for a goal reminder, the goal's name with either the days left to its target date and how far along it is, or its target date and the monthly amounts needed and planned; and the reminder before a free trial ends, with the plan, the date, and the price. Otherwise governed by Apple's own privacy policy and your iOS settings</td>
             <td>United States</td>
           </tr>
         </tbody>
@@ -487,15 +487,15 @@
           </tr>
           <tr>
             <td>A Subscription record not linked to any account (for example, one still running when the account that bought it was deleted)</td>
-            <td>90 days, then deleted, unless a Clarity account restores it first</td>
+            <td>Each record is deleted 90 days after it was made, unless a Clarity account restores it first. While the Subscription keeps renewing, Apple's next notice after a deletion makes a new record, so one is held until at most 90 days after Apple last reports on the Subscription</td>
           </tr>
           <tr>
             <td>Apple's notifications about purchases (their type and Apple's identifiers, not your name or email)</td>
             <td>90 days, to recognise one Apple sends twice, then deleted</td>
           </tr>
           <tr>
-            <td>Server diagnostic logs</td>
-            <td>A short rolling window for operations and abuse prevention</td>
+            <td>Server diagnostic logs, with the IP address of each request</td>
+            <td><span class="todo">[LOG RETENTION PERIOD]</span>, then deleted</td>
           </tr>
           <tr>
             <td>Sessions that keep you signed in, with their IP address and user agent</td>
@@ -545,7 +545,7 @@
       Two narrow exceptions, both required to run the service responsibly. Residual copies may persist in encrypted backups for up to 30 days, after which those backups are deleted. And our security audit records — sign-ins, password changes, the deletion itself — are kept for 30 days for fraud prevention and legal compliance, but the records linked to your account lose that link at the moment of deletion: the account reference, the IP address, the email address entered, the user agent, and any recorded values are cleared, leaving a dated event and nothing that identifies you. Records of attempts that were never linked to an account — a sign-up that failed, or a sign-in that did not match an account — are not changed when you delete your account: they keep the email address entered, the IP address, and, for a sign-in, the user agent, until they are deleted 30 days after they were made.
     </p>
     <p>
-      Deleting your account does not cancel a Subscription. If one is still running, Apple keeps telling us about it; we keep what Apple tells us, with no link to you, so that it can be restored to a Clarity account signed in with the same Apple Account, and we delete it after 90 days if no account restores it.
+      Deleting your account does not cancel a Subscription. If one is still running, Apple keeps telling us about it; we keep what Apple tells us, with no link to you, so that it can be restored to a Clarity account signed in with the same Apple Account. Each such record is deleted 90 days after it was made, unless an account restores it first; while the Subscription keeps renewing, Apple's next notice after that makes a new one, so a record is held until at most 90 days after Apple last reports on the Subscription.
     </p>
     <p>
       If you cannot get into the App, email
@@ -595,7 +595,7 @@
 
     <h2 id="children">16. Children's privacy</h2>
     <p>
-      The App is intended for adults. As set out in our <a href="terms.html">Terms of Service</a>, you must be at least 18 years old, or the age of majority in your jurisdiction if that is higher, to use it. We ask for your date of birth when you create an account, and we do not create an account for anyone under 18. The App is not directed to children. When someone under 18 tries to create an account, we do not keep the date of birth they entered; as with any sign-up that fails, a security record of the attempt, holding the email address entered, the IP address, and the reason it was refused, is kept for 30 days and then deleted (see the security audit records described in section 2). Apart from that record, we do not knowingly collect personal information from anyone under 18. If you believe someone under 18 has given us personal information, contact <a href="mailto:privacy@promontoryai.com">privacy@promontoryai.com</a> and we will delete it.
+      The App is intended for adults. As set out in our <a href="terms.html">Terms of Service</a>, you must be at least 18 years old, or the age of majority in your jurisdiction if that is higher, to use it. From version 1.8, the App asks for your date of birth when you create an account and does not create an account for anyone under 18, and our servers refuse any full date of birth that shows you are under 18. The App is not directed to children. When someone under 18 tries to create an account, we do not keep the date of birth they entered; as with any sign-up that fails, a security record of the attempt, holding the email address entered, the IP address, and the reason it was refused, is kept for 30 days and then deleted (see the security audit records described in section 2). Apart from that record, we do not knowingly collect personal information from anyone under 18. If you believe someone under 18 has given us personal information, contact <a href="mailto:privacy@promontoryai.com">privacy@promontoryai.com</a> and we will delete it.
     </p>
 
     <h2 id="international">17. International transfers</h2>
