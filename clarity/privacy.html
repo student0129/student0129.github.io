@@ -119,10 +119,10 @@
 
     <h3>Account information you provide</h3>
     <p>
-      When you create an account, you provide your name and email address, and you choose a password and give your date of birth. You may also give a phone number; it is optional, and nothing in the App requires it. We store your password only as a salted cryptographic hash — we never store or have access to the password itself.
+      When you create an account, you provide your name and email address, and you choose a password and give your date of birth. You may also give a phone number; it is optional, and nothing in the App requires it. We store your password only as a salted cryptographic hash — we never store or have access to the password itself. You can change your name, phone number and email address, or remove your phone number, in Settings › Account; a new email address takes effect only after you open the link we send to it, and we tell your current address that a change was asked for.
     </p>
     <p>
-      We use your email address to sign you in and to send account emails: a link to confirm the address when you sign up (and again if you ask for it in Settings), a password-reset link when you ask for one, and, if you start a free trial of a yearly plan, a reminder before the trial ends. We do not send marketing email.
+      We use your email address to sign you in and to send account emails: a link to confirm the address when you sign up (and again if you ask for it in Settings), a password-reset link when you ask for one, and, if you start a free trial of a yearly plan, a reminder before the trial ends, and, if you ask to change your email address, a link to confirm the new address and a notice to your current address. We do not send marketing email.
     </p>
     <p>
       We ask for your date of birth to confirm that you are at least 18. The App asks for it when you create an account and does not create an account for anyone younger, and our servers refuse a date of birth, a year of birth, or an age that shows you are under 18, wherever you enter it. We keep it with your profile, where it also places you in an age group for comparisons.
@@ -173,7 +173,7 @@
       When the App communicates with our servers, we automatically receive limited technical information: the App's version and your device's operating system version (sent in a short line called the user agent), your IP address (used to route the connection, apply rate limits, and detect abuse), and the language and region the App is set to. Our server also keeps diagnostic logs of requests and errors: each request is logged with the time, which part of the service it was for, the result, how long it took, and the IP address it came from. We use this to operate the service, keep it secure, and fix problems. The logs are kept for up to 14 days, then deleted.
     </p>
     <p>
-      We also keep security audit records. Each attempt to sign in is recorded with the email address entered (also when no account uses it), whether it succeeded and, if not, why, the time, the IP address, and the device's user agent. Significant account events — such as sign-ups, password changes, and password reset requests — and changes to your profile, financial entries, and goals are recorded with the event type, the time, the account it relates to, and the IP address the request came from; a record of a sign-up also holds the email address entered, and a record of a change holds the previous and new values of the fields that changed. When our servers refuse a sign-up (for example, because the email address is not valid, or because the date of birth shows the person is under 18), the record holds the email address entered, the IP address, and which details were not accepted and why, but never what was typed for them, such as the password or the date of birth. We use these records only to secure accounts, investigate suspicious activity, and meet our legal obligations. A daily clean-up deletes each one once it is 30 days old.
+      We also keep security audit records. Each attempt to sign in is recorded with the email address entered (also when no account uses it), whether it succeeded and, if not, why, the time, the IP address, and the device's user agent. Significant account events — such as sign-ups, password changes, password reset requests, requests to change your email address and the change itself, and changes to your AI choice — and changes to your profile, your name and phone number, financial entries, and goals are recorded with the event type, the time, the account it relates to, and the IP address the request came from; a record of a sign-up also holds the email address entered, and a record of a change holds the previous and new values of the fields that changed. When our servers refuse a sign-up (for example, because the email address is not valid, or because the date of birth shows the person is under 18), the record holds the email address entered, the IP address, and which details were not accepted and why, but never what was typed for them, such as the password or the date of birth. We use these records only to secure accounts, investigate suspicious activity, and meet our legal obligations. A daily clean-up deletes each one once it is 30 days old.
     </p>
     <p>
       To keep you signed in, we keep a session for each device you sign in on. Each time the App renews it, which it does as you use the App, we make a new record of the session with the IP address and the device's user agent at that moment, and the previous record ends. A daily clean-up deletes each record once 7 days have passed since it ended — when it was replaced, when you signed out, when it was ended for security (for example, after a password reset), or when it expired 90 days after it was made — so a record is kept for about 97 days at most. Deleting your account deletes its sessions straight away.
@@ -293,7 +293,7 @@
       Some features — written explanations of your scores, summaries, translations, reading the statements you scan, and the in-app assistant — are produced with the help of a third-party AI provider. How this works matters, so we are specific:
     </p>
     <ul>
-      <li><strong>Your permission.</strong> The first time you use an AI feature — the assistant, statement scanning, or AI-written explanations and summaries — the App tells you that it uses a third-party AI provider and what is sent, and asks whether you allow it. If you don't, those features stay off, nothing is sent to our AI provider for them, and the App tells you where to turn them on. You can change your choice at any time in Settings. The App keeps your choice on your device, for each account.</li>
+      <li><strong>Your permission.</strong> The first time you use an AI feature — the assistant, statement scanning, or AI-written explanations and summaries — the App tells you that it uses a third-party AI provider and what is sent, and asks whether you allow it. If you don't, those features stay off, nothing is sent to our AI provider for them, and the App tells you where to turn them on. You can change your choice at any time in Settings. Your choice is kept with your account and applies on every device where you sign in; each change is recorded with the security audit records (see section 2). While AI features are off, nothing is sent to our AI provider, and AI-written text made earlier is not shown; it is kept and shown again if you turn them back on, and your assistant conversation is still deleted 30 days after each message.
       <li><strong>Financial figures only.</strong> The information sent for processing consists of financial metrics, the main goal you chose in the App (such as "Pay Off Debt" or "Save for a Home"), your age where it affects your Risk Score (for its explanation), the text of your own questions, and the text of statements you choose to scan with personal details removed. Your name, email address, and phone number are not sent. When the assistant is given a snapshot of your figures, your accounts and debts are described only by their kind, such as "a mortgage" or "a savings account": the names you gave them, their lenders and institutions, and addresses are not sent.</li>
       <li><strong>Scanned statements.</strong> When you scan a statement, the text of its first pages, with your name, address, account numbers, and other personal details removed as far as the App can recognise them, is sent so that the figures printed on it can be read. It is used only to show you those figures to confirm, and it is not stored.</li>
       <li><strong>No training on your data.</strong> Under our agreement with the provider, information sent through the API is not used to train their models.</li>
@@ -418,7 +418,7 @@
       out.
     </p>
     <p>
-      The App also keeps on your device, for each account, whether you allowed AI features (see <a href="#ai">AI features</a>).
+      The App also keeps on your device, for each account, a copy of your AI choice (see <a href="#ai">AI features</a>).
     </p>
     <p>
       The App leaves your two scores, how much each last changed, and the day it saved them in storage on your device that the Clarity widget can read, whether or not you add the widget. The widget makes no network requests, and it shows no scores while Lock Clarity is on or you are signed out.
@@ -505,6 +505,10 @@
             <td>Deleted by a daily clean-up once 30 days old. When you delete your account, the records linked to it lose the account reference, the IP address, the email address entered, the user agent, and any recorded values straight away; a record of an attempt that was never linked to an account (a sign-up that failed, or a sign-in that did not match an account) keeps what it holds, including the email address entered and the IP address, until its 30 days pass</td>
           </tr>
           <tr>
+            <td>A request to change your email address</td>
+            <td>The new address until the link is used, the request is cancelled or replaced, or it expires after 24 hours; the request itself is deleted by a daily clean-up at most about two days after it was made, and at once if you delete your account</td>
+          </tr>
+          <tr>
             <td>Records we are legally required to keep</td>
             <td>For the period required by applicable law</td>
           </tr>
@@ -516,7 +520,7 @@
     <p>Wherever you live, you can:</p>
     <ul>
       <li><strong>Access and review</strong> the information in your account from within the App;</li>
-      <li><strong>Correct or update</strong> your profile and financial information at any time;</li>
+      <li><strong>Correct or update</strong> your profile, your name, phone number and email address, and your financial information at any time;
       <li><strong>Delete</strong> individual entries or your assistant conversation, or your entire account — see <a href="#deletion">Deleting your account</a>;</li>
       <li><strong>Withdraw optional information</strong> such as demographic fields by clearing them; and</li>
       <li><strong>Contact us</strong> at <a href="mailto:privacy@promontoryai.com">privacy@promontoryai.com</a> with any privacy request.</li>
