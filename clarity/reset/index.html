@@ -9,14 +9,14 @@
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
-<link rel="icon" href="../assets/img/icon.png">
-<link rel="apple-touch-icon" href="../assets/img/icon.png">
+<link rel="icon" href="../assets/img/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="../assets/img/apple-touch-icon.png">
 <link rel="stylesheet" href="../assets/css/site.css">
 <!-- No analytics on this page: its address carries a single-use token. -->
 </head>
-<body data-page="reset">
+<body data-page="reset" data-title="reset.doc">
 
-<a class="skip-link" href="#main">Skip to content</a>
+<a class="skip-link" href="#main" data-t="skip">Skip to content</a>
 
 <header class="masthead">
   <div class="shell masthead__inner">
@@ -24,64 +24,64 @@
       <span class="wordmark__mark">C</span><span>Clarity</span>
     </a>
     <nav class="nav" aria-label="Primary">
-      <a href="../index.html" class="nav__hide-sm">Overview</a>
-      <a href="../privacy.html">Privacy</a>
-      <a href="../terms.html" class="nav__hide-sm">Terms</a>
-      <a href="../support.html">Support</a>
+      <a href="../index.html" class="nav__hide-sm" data-t="nav.overview">Overview</a>
+      <a href="../privacy.html" data-t="nav.privacy">Privacy</a>
+      <a href="../terms.html" class="nav__hide-sm" data-t="nav.terms">Terms</a>
+      <a href="../support.html" data-t="nav.support">Support</a>
     </nav>
   </div>
 </header>
 
-<main id="main" class="shell account">
+<main id="main" class="shell account" tabindex="-1">
   <div class="account__panel" aria-live="polite">
     <section data-state="form" hidden>
-      <p class="label">Account</p>
-      <h1 class="account__title">Choose a new password</h1>
-      <p>Pick something you don't use anywhere else. Signing in again on your devices will use
+      <p class="label" data-t="label">Account</p>
+      <h1 class="account__title" data-t="reset.form.title">Choose a new password</h1>
+      <p data-t="reset.form.body">Pick something you don't use anywhere else. Signing in again on your devices will use
          the new password.</p>
       <form id="reset-form" novalidate>
         <p class="account__alert" id="reset-alert" role="alert" hidden></p>
         <div class="field">
-          <label class="label" for="password">New password</label>
+          <label class="label" for="password" data-t="reset.new">New password</label>
           <input id="password" name="password" type="password" autocomplete="new-password"
                  required minlength="10" maxlength="128" autofocus>
         </div>
         <div class="field">
-          <label class="label" for="confirm">Confirm password</label>
+          <label class="label" for="confirm" data-t="reset.confirm">Confirm password</label>
           <input id="confirm" name="confirm" type="password" autocomplete="new-password"
                  required minlength="10" maxlength="128">
         </div>
-        <button type="submit" class="btn btn--primary">Set new password</button>
+        <button type="submit" class="btn btn--primary" data-t="reset.submit">Set new password</button>
       </form>
-      <p class="account__hint">At least 10 characters, including a letter and a number.</p>
+      <p class="account__hint" data-t="reset.hint">At least 10 characters, including a letter and a number.</p>
     </section>
 
     <section data-state="done" hidden>
-      <p class="label">Account</p>
-      <h1 class="account__title">Password changed</h1>
-      <p>You can sign in to Clarity with your new password now.</p>
-      <p>For your security, we signed out every device that was already signed in to this
+      <p class="label" data-t="label">Account</p>
+      <h1 class="account__title" data-t="reset.done.title">Password changed</h1>
+      <p data-t="reset.done.body1">You can sign in to Clarity with your new password now.</p>
+      <p data-t="reset.done.body2">For your security, we signed out every device that was already signed in to this
          account. You'll be asked to sign in again on each of them.</p>
     </section>
 
     <section data-state="expired" hidden>
-      <p class="label">Account</p>
-      <h1 class="account__title">This link no longer works</h1>
-      <p>Password reset links expire after an hour and can be used once. Request a fresh one
-         from the sign-in screen in Clarity.</p>
-      <p>If you keep having trouble, email
+      <p class="label" data-t="label">Account</p>
+      <h1 class="account__title" data-t="expired.title">This link no longer works</h1>
+      <p data-t="reset.expired.body1">Password reset links expire after an hour and can be used once. Request a fresh one
+         with <strong>Forgot password?</strong> on Clarity's sign-in screen.</p>
+      <p data-t="reset.expired.body2">If you keep having trouble, email
          <a href="mailto:clarity@promontoryai.com">clarity@promontoryai.com</a> and we'll help.</p>
     </section>
 
     <section data-state="missing" hidden>
-      <p class="label">Account</p>
-      <h1 class="account__title">This link is incomplete</h1>
-      <p>Open the link from your Clarity email again. If you copied it into your browser,
+      <p class="label" data-t="label">Account</p>
+      <h1 class="account__title" data-t="missing.title">This link is incomplete</h1>
+      <p data-t="missing.body">Open the link from your Clarity email again. If you copied it into your browser,
          make sure you copied all of it.</p>
     </section>
 
     <noscript>
-      <p class="label">Account</p>
+      <p class="label" data-t="label">Account</p>
       <h1 class="account__title">Turn on JavaScript</h1>
       <p>This page needs JavaScript to set a new password. Turn it on and open the link from your
          email again, or open it on another device.</p>
@@ -96,18 +96,19 @@
         <span class="wordmark__mark">C</span><span>Clarity</span>
       </a>
       <nav class="footer__links" aria-label="Footer">
-        <a href="../privacy.html">Privacy Policy</a>
-        <a href="../terms.html">Terms of Service</a>
-        <a href="../support.html">Support</a>
-        <a href="mailto:clarity@promontoryai.com">Contact</a>
+        <a href="../privacy.html" data-t="foot.privacy">Privacy Policy</a>
+        <a href="../terms.html" data-t="foot.terms">Terms of Service</a>
+        <a href="../support.html" data-t="foot.support">Support</a>
+        <a href="mailto:clarity@promontoryai.com" data-t="foot.contact">Contact</a>
       </nav>
     </div>
     <div class="footer__legal">
-      <p>© 2026 Promontory AI, LLC. All rights reserved.</p>
+      <p data-t="foot.rights">© 2026 Promontory AI, LLC. All rights reserved.</p>
     </div>
   </div>
 </footer>
 
+<script src="../assets/js/account-text.js"></script>
 <script src="../assets/js/account.js"></script>
 </body>
 </html>

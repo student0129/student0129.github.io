@@ -9,14 +9,14 @@
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
-<link rel="icon" href="../assets/img/icon.png">
-<link rel="apple-touch-icon" href="../assets/img/icon.png">
+<link rel="icon" href="../assets/img/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="../assets/img/apple-touch-icon.png">
 <link rel="stylesheet" href="../assets/css/site.css">
 <!-- No analytics on this page: its address carries a single-use token. -->
 </head>
-<body data-page="email-change">
+<body data-page="email-change" data-title="change.doc">
 
-<a class="skip-link" href="#main">Skip to content</a>
+<a class="skip-link" href="#main" data-t="skip">Skip to content</a>
 
 <header class="masthead">
   <div class="shell masthead__inner">
@@ -24,73 +24,73 @@
       <span class="wordmark__mark">C</span><span>Clarity</span>
     </a>
     <nav class="nav" aria-label="Primary">
-      <a href="../index.html" class="nav__hide-sm">Overview</a>
-      <a href="../privacy.html">Privacy</a>
-      <a href="../terms.html" class="nav__hide-sm">Terms</a>
-      <a href="../support.html">Support</a>
+      <a href="../index.html" class="nav__hide-sm" data-t="nav.overview">Overview</a>
+      <a href="../privacy.html" data-t="nav.privacy">Privacy</a>
+      <a href="../terms.html" class="nav__hide-sm" data-t="nav.terms">Terms</a>
+      <a href="../support.html" data-t="nav.support">Support</a>
     </nav>
   </div>
 </header>
 
-<main id="main" class="shell account">
+<main id="main" class="shell account" tabindex="-1">
   <div class="account__panel" aria-live="polite">
     <section data-state="confirm" hidden>
-      <p class="label">Account</p>
-      <h1 class="account__title">Confirm your new email address</h1>
-      <p>Your Clarity account will use the address this email was sent to, to sign in and for
+      <p class="label" data-t="label">Account</p>
+      <h1 class="account__title" data-t="change.confirm.title">Confirm your new email address</h1>
+      <p data-t="change.confirm.body1">Your Clarity account will use the address this email was sent to, to sign in and for
          its emails.</p>
-      <p>Every device signed in to your account will be signed out. Sign in again with your new
+      <p data-t="change.confirm.body2">Every device signed in to your account will be signed out. Sign in again with your new
          address.</p>
       <p class="account__alert" id="change-alert" role="alert" hidden></p>
-      <button type="button" class="btn btn--primary" id="use-address">Use this address</button>
+      <button type="button" class="btn btn--primary" id="use-address" data-t="change.use">Use this address</button>
     </section>
 
     <section data-state="working" hidden>
-      <p class="label">Account</p>
-      <h1 class="account__title">Changing your email address…</h1>
-      <p>One moment.</p>
+      <p class="label" data-t="label">Account</p>
+      <h1 class="account__title" data-t="change.working.title">Changing your email address…</h1>
+      <p data-t="oneMoment">One moment.</p>
     </section>
 
     <section data-state="done" hidden>
-      <p class="label">Account</p>
-      <h1 class="account__title">Email address changed</h1>
-      <p>Your Clarity account now uses this address. For your security, every device that was
+      <p class="label" data-t="label">Account</p>
+      <h1 class="account__title" data-t="change.done.title">Email address changed</h1>
+      <p data-t="change.done.body">Your Clarity account now uses this address. For your security, every device that was
          signed in has been signed out: sign in again with your new address.</p>
     </section>
 
     <section data-state="already" hidden>
-      <p class="label">Account</p>
-      <h1 class="account__title">Email address already changed</h1>
-      <p>This link was used earlier, so there's nothing else to do. Sign in to Clarity with your
+      <p class="label" data-t="label">Account</p>
+      <h1 class="account__title" data-t="change.already.title">Email address already changed</h1>
+      <p data-t="change.already.body">This link was used earlier, so there's nothing else to do. Sign in to Clarity with your
          new address.</p>
     </section>
 
     <section data-state="taken" hidden>
-      <p class="label">Account</p>
-      <h1 class="account__title">This address can't be used</h1>
-      <p>It now belongs to another Clarity account, so your email address wasn't changed. Open
+      <p class="label" data-t="label">Account</p>
+      <h1 class="account__title" data-t="change.taken.title">This address can't be used</h1>
+      <p data-t="change.taken.body">It now belongs to another Clarity account, so your email address wasn't changed. Open
          Clarity to choose a different one.</p>
     </section>
 
     <section data-state="expired" hidden>
-      <p class="label">Account</p>
-      <h1 class="account__title">This link no longer works</h1>
-      <p>Links to change your email address expire after 24 hours and can be used once. A newer
+      <p class="label" data-t="label">Account</p>
+      <h1 class="account__title" data-t="expired.title">This link no longer works</h1>
+      <p data-t="change.expired.body1">Links to change your email address expire after 24 hours and can be used once. A newer
          request, a cancelled one or a password change also ends them. Open Clarity to ask
          again.</p>
-      <p>If you didn't ask to change your address, email
+      <p data-t="change.expired.body2">If you didn't ask to change your address, email
          <a href="mailto:privacy@promontoryai.com">privacy@promontoryai.com</a>.</p>
     </section>
 
     <section data-state="missing" hidden>
-      <p class="label">Account</p>
-      <h1 class="account__title">This link is incomplete</h1>
-      <p>Open the link from your Clarity email again. If you copied it into your browser,
+      <p class="label" data-t="label">Account</p>
+      <h1 class="account__title" data-t="missing.title">This link is incomplete</h1>
+      <p data-t="missing.body">Open the link from your Clarity email again. If you copied it into your browser,
          make sure you copied all of it.</p>
     </section>
 
     <noscript>
-      <p class="label">Account</p>
+      <p class="label" data-t="label">Account</p>
       <h1 class="account__title">Turn on JavaScript</h1>
       <p>This page needs JavaScript to change your email address. Turn it on and open the link
          from your email again, or open it on another device.</p>
@@ -105,18 +105,19 @@
         <span class="wordmark__mark">C</span><span>Clarity</span>
       </a>
       <nav class="footer__links" aria-label="Footer">
-        <a href="../privacy.html">Privacy Policy</a>
-        <a href="../terms.html">Terms of Service</a>
-        <a href="../support.html">Support</a>
-        <a href="mailto:clarity@promontoryai.com">Contact</a>
+        <a href="../privacy.html" data-t="foot.privacy">Privacy Policy</a>
+        <a href="../terms.html" data-t="foot.terms">Terms of Service</a>
+        <a href="../support.html" data-t="foot.support">Support</a>
+        <a href="mailto:clarity@promontoryai.com" data-t="foot.contact">Contact</a>
       </nav>
     </div>
     <div class="footer__legal">
-      <p>© 2026 Promontory AI, LLC. All rights reserved.</p>
+      <p data-t="foot.rights">© 2026 Promontory AI, LLC. All rights reserved.</p>
     </div>
   </div>
 </footer>
 
+<script src="../assets/js/account-text.js"></script>
 <script src="../assets/js/account.js"></script>
 </body>
 </html>
