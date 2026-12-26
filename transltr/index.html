@@ -6,8 +6,14 @@
     <!-- The query string can hold an access code or settings; never pass it on as a referrer,
          even to this site's own pages and analytics. Cross-site, this is the browser default. -->
     <meta name="referrer" content="strict-origin">
-    <title>Translatr - Live Translation</title>
+    <title>Transltr - Live Translation</title>
     <meta name="description" content="Live voice translation: see and hear the translation while you speak.">
+    <!-- Browser tabs show the mark alone; the home-screen icon carries the app's name. -->
+    <link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+    <link rel="icon" type="image/png" sizes="48x48" href="icons/favicon-48.png">
+    <link rel="icon" type="image/svg+xml" href="icons/favicon.svg">
+    <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
     <!-- Inter, served from this site (fonts/), not Google Fonts. -->
     <link rel="stylesheet" href="fonts/fonts.css">
     <style>
@@ -132,7 +138,7 @@
     <div class="mx-auto w-full max-w-5xl px-4 py-6 md:py-10">
 
         <header class="text-center mb-6 md:mb-8">
-            <h1 class="text-5xl md:text-6xl font-extralight tracking-tight bg-gradient-to-r from-sky-300 via-sky-400 to-indigo-400 bg-clip-text text-transparent">Translatr</h1>
+            <h1 class="text-5xl md:text-6xl font-extralight tracking-tight bg-gradient-to-r from-sky-300 via-sky-400 to-indigo-400 bg-clip-text text-transparent">Transltr</h1>
             <p class="text-gray-500 mt-3 font-light tracking-wide">Live voice translation powered by AI.</p>
         </header>
 
@@ -1036,7 +1042,7 @@
                 video: { displaySurface: 'browser', frameRate: { ideal: 1, max: 5 }, width: { max: 640 } },
                 audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, suppressLocalAudioPlayback: els.muteTab.checked },
                 preferCurrentTab: false,
-                selfBrowserSurface: 'exclude',   // don't offer Translatr's own tab
+                selfBrowserSurface: 'exclude',   // don't offer Transltr's own tab
                 surfaceSwitching: 'include',     // lets Chrome's "share this tab instead" swap tabs mid-session
                 systemAudio: 'include',
             });
@@ -2317,7 +2323,7 @@
             if (!text) return;
             const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-');
             const url = URL.createObjectURL(new Blob([text + '\n'], { type: 'text/plain;charset=utf-8' }));
-            const a = Object.assign(document.createElement('a'), { href: url, download: `translatr-${stamp}.txt` });
+            const a = Object.assign(document.createElement('a'), { href: url, download: `transltr-${stamp}.txt` });
             document.body.appendChild(a);
             a.click();
             a.remove();
