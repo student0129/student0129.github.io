@@ -121,6 +121,142 @@
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
+/* The same files for the home page (section 15), which preloads them.
+   `optional`: a face is used only if it is there when the page is first
+   drawn, and then never swapped in later, so nothing changes on arrival. If
+   it is late (a first visit on a slow connection), the page keeps the
+   stand-ins below for that visit, and has the file next time. */
+@font-face {
+  font-family: "Instrument Serif Home";
+  font-style: normal;
+  font-weight: 400;
+  font-display: optional;
+  src: url("../fonts/instrument-serif-latin-400-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Instrument Serif Home";
+  font-style: italic;
+  font-weight: 400;
+  font-display: optional;
+  src: url("../fonts/instrument-serif-latin-400-italic.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Inter Home";
+  font-style: normal;
+  font-weight: 200;
+  font-display: optional;
+  src: url("../fonts/inter-latin-200-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Inter Home";
+  font-style: normal;
+  font-weight: 300;
+  font-display: optional;
+  src: url("../fonts/inter-latin-300-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Inter Home";
+  font-style: normal;
+  font-weight: 400;
+  font-display: optional;
+  src: url("../fonts/inter-latin-400-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Inter Home";
+  font-style: normal;
+  font-weight: 500;
+  font-display: optional;
+  src: url("../fonts/inter-latin-500-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* Stand-ins sized like the two families, used on the home page while the
+   real files load: Times New Roman and Arial (or their same-metric
+   Liberation versions) scaled to the same widths and line metrics, so when
+   the real font arrives no line moves. They cover the same characters as
+   the files above; anything else falls through as before. */
+@font-face {
+  font-family: "Instrument Serif Fallback";
+  font-style: normal;
+  font-weight: 400;
+  src: local("Times New Roman"), local("TimesNewRomanPSMT"), local("Liberation Serif"), local("LiberationSerif");
+  size-adjust: 84.15%;
+  ascent-override: 117.65%;
+  descent-override: 36.84%;
+  line-gap-override: 0%;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Instrument Serif Fallback";
+  font-style: italic;
+  font-weight: 400;
+  src: local("Times New Roman Italic"), local("TimesNewRomanPS-ItalicMT"), local("Liberation Serif Italic"), local("LiberationSerif-Italic");
+  size-adjust: 92.81%;
+  ascent-override: 106.67%;
+  descent-override: 33.40%;
+  line-gap-override: 0%;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Inter Fallback";
+  font-style: normal;
+  font-weight: 200;
+  src: local("Arial"), local("ArialMT"), local("Liberation Sans"), local("LiberationSans");
+  size-adjust: 103%;
+  ascent-override: 94.05%;
+  descent-override: 23.42%;
+  line-gap-override: 0%;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Inter Fallback";
+  font-style: normal;
+  font-weight: 300;
+  src: local("Arial"), local("ArialMT"), local("Liberation Sans"), local("LiberationSans");
+  size-adjust: 103.61%;
+  ascent-override: 93.5%;
+  descent-override: 23.28%;
+  line-gap-override: 0%;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Inter Fallback";
+  font-style: normal;
+  font-weight: 400;
+  src: local("Arial"), local("ArialMT"), local("Liberation Sans"), local("LiberationSans");
+  size-adjust: 107.15%;
+  ascent-override: 90.41%;
+  descent-override: 22.51%;
+  line-gap-override: 0%;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Inter Fallback";
+  font-style: normal;
+  font-weight: 500;
+  src: local("Arial"), local("ArialMT"), local("Liberation Sans"), local("LiberationSans");
+  size-adjust: 98.58%;
+  ascent-override: 98.27%;
+  descent-override: 24.47%;
+  line-gap-override: 0%;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
 /* --------------------------------------------------------------------------
    1. Tokens
    -------------------------------------------------------------------------- */
@@ -1105,6 +1241,18 @@ table caption {
    without it get the static page (motion.js stays off). */
 .home { overflow-x: clip; }
 
+/* Nothing changes when the fonts arrive: the page preloads the first screen's
+   files and uses them only if they are there for the first paint; otherwise
+   it keeps stand-ins of the same size (section 0). Widths are in em, not ch,
+   because ch follows whichever font is showing. */
+body:has(> main.home) {
+  --font-display: "Instrument Serif Home", "Instrument Serif Fallback", "Iowan Old Style",
+                  "Palatino Linotype", "Times New Roman", Georgia, serif;
+  --font-ui:      "Inter Home", "Inter Fallback", -apple-system, BlinkMacSystemFont,
+                  "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+.home .hero__lede { max-width: 26.576em; }   /* 44ch in Inter 200 */
+
 /* Reading progress along the masthead's lower edge (drawn only with motion). */
 .progress {
   position: absolute;
@@ -1115,9 +1263,9 @@ table caption {
   transform-origin: 0 50%;
 }
 
-/* A heading line (.ln) and a hero word (.w) are windows; the text inside moves. */
-.home .ln, .home .w { display: inline-block; max-width: 100%; vertical-align: top; }
-.home .ln > span, .home .w > span { display: inline-block; }
+/* A heading line (.ln) is a window; the text inside moves. */
+.home .ln { display: inline-block; max-width: 100%; vertical-align: top; }
+.home .ln > span { display: inline-block; }
 
 /* Two rings. Shapes only: no numbers, no fill level. Each moves by a share of
    its own width (56% apart, 32% overlapped, 0 merged), so it fits every size. */
@@ -1152,7 +1300,7 @@ table caption {
 
 /* `h1.display { margin: 0 }` outranked `.hero__title`, so the title's gap
    above the lede never applied. */
-.home .hero__title { margin-bottom: var(--sp-xl); }
+.home .hero__title { margin-bottom: var(--sp-xl); max-width: 6.44em; }   /* 14ch in Instrument Serif */
 
 /* Scores: the heading and rings stay beside the three paragraphs. */
 .home .rings--scores { --ring: 96px; }
@@ -1334,9 +1482,6 @@ table caption {
 @keyframes m-merge-b   { from { transform: translateX(32%); }  to { transform: translateX(0); } }
 @keyframes m-close-a   { from { opacity: 0; transform: translateX(-60%); } to { opacity: 1; transform: translateX(0); } }
 @keyframes m-close-b   { from { opacity: 0; transform: translateX(60%); }  to { opacity: 1; transform: translateX(0); } }
-/* The hero's entrance on load: the one timed animation. */
-@keyframes m-rise { from { opacity: 0; transform: translate3d(0, 20px, 0); } }
-@keyframes m-word { from { transform: translate3d(0, 112%, 0); } }
 
 /* Each cell's side and column. */
 @media (min-width: 700px) {
@@ -1379,7 +1524,7 @@ table caption {
 
   /* The windows clip only while motion is on; the padding keeps ascenders,
      descenders and the italic's overhang inside. */
-  html.m .ln, html.m .w {
+  html.m .ln {
     overflow: clip;
     padding: 0.16em 0.06em;
     margin: -0.16em -0.06em;
@@ -1430,29 +1575,7 @@ table caption {
   html.m .closing .btn-row[data-m]                { --k: 3; }
   html.m .lang-list[data-m]                       { --k: 5; }   /* its dots come with the names */
 
-  /* Hero: arrives once when the page is opened ("m-intro"; not on a reload
-     or a return, which would first show the page and then hide it), then each
-     row leaves as it nears the masthead. The entrance holds its first frame,
-     the hero empty, until the fonts are in ("m-go"), so no word reflows. */
-  html.m-intro .hero__eyebrow,
-  html.m-intro .hero__lede,
-  html.m-intro .hero__actions .btn,
-  html.m-intro .hero__note           { animation: m-rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }
-  html.m-intro .hero .w > span       { animation: m-word 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }
-  html.m-intro .hero .w:nth-child(1) > span { animation-delay: 0.06s; }
-  html.m-intro .hero .w:nth-child(2) > span { animation-delay: 0.12s; }
-  html.m-intro .hero .w:nth-child(3) > span { animation-delay: 0.18s; }
-  html.m-intro .hero .w:nth-child(4) > span { animation-delay: 0.24s; }
-  html.m-intro .hero__lede                  { animation-delay: 0.34s; }
-  html.m-intro .hero__actions .btn          { animation-delay: 0.44s; }
-  html.m-intro .hero__actions .btn + .btn   { animation-delay: 0.50s; }
-  html.m-intro .hero__note                  { animation-delay: 0.58s; }
-  html.m-intro:not(.m-go) .hero__eyebrow,
-  html.m-intro:not(.m-go) .hero__lede,
-  html.m-intro:not(.m-go) .hero__actions .btn,
-  html.m-intro:not(.m-go) .hero__note,
-  html.m-intro:not(.m-go) .hero .w > span { animation-play-state: paused; }
-
+  /* Hero: nothing moves on arrival; each row leaves as it nears the masthead. */
   html.m [data-m="exit"] {
     animation-name: m-leave;
     animation-range: exit calc(0% - 56px) exit 100%;

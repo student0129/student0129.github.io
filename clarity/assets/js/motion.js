@@ -1,40 +1,21 @@
 /* Home page motion (site.css, section 16). Runs in <head>, before the first
    paint. Adds class "m" to <html> unless the visitor prefers reduced motion.
-   When the page is opened (not reloaded or returned to) it adds "m-intro" for
-   the hero's entrance, and "m-go" once the fonts are in. Where CSS
-   scroll-driven animations are missing it also adds "m-js" and sets each
-   paused animation's time from the scroll position, from the first frame on,
-   reading the ranges from the CSS custom properties. On any error it removes
-   its classes, leaving the static page. */
+   Where CSS scroll-driven animations are missing it also adds "m-js" and sets
+   each paused animation's time from the scroll position, from the first frame
+   on, reading the ranges from the CSS custom properties. On any error it
+   removes both classes, leaving the static page. */
 (function () {
   var root = document.documentElement;
   if (!window.matchMedia || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   // Without overflow-x: clip the moving pieces could widen the page: stay static.
   if (!window.CSS || !CSS.supports || !CSS.supports('overflow-x', 'clip')) return;
 
-  // Ask for the first screen's fonts now, before the page is laid out.
-  var fonts = document.fonts && document.fonts.load && window.Promise && Promise.all([
-    '400 1em "Instrument Serif"', 'italic 400 1em "Instrument Serif"',
-    '200 1em Inter', '300 1em Inter', '400 1em Inter', '500 1em Inter'
-  ].map(function (f) { return document.fonts.load(f); }));
-
-  function intro() {
-    var p = window.performance, nav = p && p.getEntriesByType && p.getEntriesByType('navigation')[0];
-    var type = nav ? nav.type : p && p.navigation ? ['navigate', 'reload', 'back_forward'][p.navigation.type] : 'navigate';
-    if (type !== 'navigate') return;
-    root.classList.add('m-intro');
-    function go() { root.classList.add('m-go'); }
-    setTimeout(go, 1200);
-    if (fonts) fonts.then(go, go);
-  }
-
   var native = CSS.supports('animation-timeline: view()') && CSS.supports('timeline-scope: --a');
-  if (native) { root.classList.add('m'); intro(); return; }
+  if (native) { root.classList.add('m'); return; }
 
   if (!document.getAnimations || !window.requestAnimationFrame) return;
   root.classList.add('m', 'm-js');
-  function off() { root.classList.remove('m', 'm-js', 'm-intro', 'm-go'); }
-  intro();
+  function off() { root.classList.remove('m', 'm-js'); }
 
   var LEAD = 56;      // "exit" starts this many px before the element meets the masthead
   var items = [];
@@ -70,10 +51,8 @@
     });
     boxes.forEach(function (b) { b.style.position = 'static'; });
     var rest = boxes.map(function (b) { return pageTop(b); });
-    // The paused scroll-linked animations; not the hero's timed entrance.
     var list = document.getAnimations().filter(function (a) {
-      return a.animationName && a.animationName !== 'm-rise' && a.animationName !== 'm-word' &&
-        a.playState === 'paused' && a.effect && a.effect.target;
+      return a.animationName && a.playState === 'paused' && a.effect && a.effect.target;
     });
     items = list.map(function (a) {
       var el = a.effect.target, cs = getComputedStyle(el);
