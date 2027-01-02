@@ -21,6 +21,7 @@
 <link rel="icon" href="assets/img/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
 <link rel="stylesheet" href="assets/css/site.css">
+<script src="assets/js/motion.js"></script>
 <script defer src="https://view.promontoryai.com/pa.js" data-website-id="7427ddf2-4fb7-4fcd-ace3-85b9490ba607" data-domains="promontoryai.com" data-exclude-hash="true"></script>
 </head>
 <body>
@@ -39,45 +40,56 @@
       <a href="support.html">Support</a>
     </nav>
   </div>
+  <span class="progress" aria-hidden="true"></span>
 </header>
 
-<main id="main" tabindex="-1">
+<main id="main" tabindex="-1" class="home">
 
   <!-- Hero ------------------------------------------------------------- -->
   <section class="shell hero">
-    <p class="label hero__eyebrow">Personal finance · iOS</p>
-    <h1 class="display hero__title">Know where <em>you</em> stand.</h1>
-    <p class="lede hero__lede">
-      Clarity turns the numbers you already have into a clear picture — two scores,
-      a real balance sheet, and a plain-language read on what to do next.
-    </p>
-    <div class="btn-row hero__actions">
-      <a class="btn btn--primary" href="https://apps.apple.com/app/clarity-by-promontory-ai/id6758964479" data-umami-event="App Store click">Download on the App&nbsp;Store</a>
-      <a class="btn btn--ghost" href="#what">See what it does</a>
+    <div class="hero__inner">
+      <div class="hero__row" data-m="exit"><p class="label hero__eyebrow">Personal finance · iOS</p></div>
+      <div class="hero__row" data-m="exit"><h1 class="display hero__title" aria-label="Know where you stand."><span class="w" aria-hidden="true"><span>Know</span></span> <span class="w" aria-hidden="true"><span>where</span></span> <span class="w" aria-hidden="true"><span><em>you</em></span></span> <span class="w" aria-hidden="true"><span>stand.</span></span></h1></div>
+      <div class="hero__row" data-m="exit"><p class="lede hero__lede">
+        Clarity turns the numbers you already have into a clear picture — two scores,
+        a real balance sheet, and a plain-language read on what to do next.
+      </p></div>
+      <div class="hero__row" data-m="exit"><div class="btn-row hero__actions">
+        <a class="btn btn--primary" href="https://apps.apple.com/app/clarity-by-promontory-ai/id6758964479" data-umami-event="App Store click">Download on the App&nbsp;Store</a>
+        <a class="btn btn--ghost" href="#what">See what it does</a>
+      </div></div>
+      <div class="hero__row" data-m="exit"><p class="hero__note">Free, with optional Plus and Premium plans · No ads · No trackers</p></div>
     </div>
-    <p class="hero__note">Free, with optional Plus and Premium plans · No ads · No trackers</p>
+    <div class="rings rings--hero" aria-hidden="true" data-m="drift">
+      <span class="ring ring--a"><i></i></span><span class="ring ring--b"><i></i></span>
+    </div>
   </section>
 
-  <hr class="rule">
+  <hr class="rule" data-m="rule">
 
   <!-- Two scores -------------------------------------------------------- -->
-  <section class="shell section" id="what">
-    <div class="split">
-      <div class="section-head">
-        <p class="label">01 — The scores</p>
-        <h2 class="headline">Two numbers,<br>honestly derived.</h2>
+  <section class="shell section scores" id="what">
+    <div class="split scores__split">
+      <div class="scores__side">
+        <div class="section-head">
+          <p class="label" data-m>01 — The scores</p>
+          <h2 class="headline" aria-label="Two numbers, honestly derived."><span class="ln" aria-hidden="true"><span data-m="line">Two numbers,</span></span><br><span class="ln" aria-hidden="true"><span data-m="line">honestly derived.</span></span></h2>
+        </div>
+        <div class="rings rings--scores" aria-hidden="true">
+          <span class="ring ring--a"><i></i></span><span class="ring ring--b"><i></i></span>
+        </div>
       </div>
-      <div class="prose-col">
-        <p>
+      <div class="prose-col scores__prose">
+        <p class="scores__p scores__p--1" data-m data-tl="--score-1">
           <strong>Risk</strong> measures how exposed you are — runway, debt load, concentration,
           and the shape of the wider economy. It moves when your situation moves, not when a
           market headline does.
         </p>
-        <p>
+        <p class="scores__p scores__p--2" data-m data-tl="--score-2">
           <strong>Opportunity</strong> measures the room you have to act — surplus, flexibility,
           and the levers actually available to you right now.
         </p>
-        <p>
+        <p class="scores__p scores__p--3" data-m data-tl="--score-3">
           Every score comes with the arithmetic behind it. Nothing is a black box you have to take
           on faith.
         </p>
@@ -86,12 +98,12 @@
   </section>
 
   <!-- Feature grid ------------------------------------------------------ -->
-  <section class="grid" aria-label="Features">
+  <section class="grid grid--join" aria-label="Features">
 
-    <div class="cell">
-      <p class="label">Statements</p>
-      <h3 class="cell__title">A real balance sheet</h3>
-      <p class="cell__body">
+    <div class="cell" data-m="join">
+      <p class="label" data-m>Statements</p>
+      <h3 class="cell__title" data-m>A real balance sheet</h3>
+      <p class="cell__body" data-m>
         Assets and liabilities on one side, income and expenses on the other, with every pension
         and your employer's 401(k) match. Enter a single estimate to get moving, or itemise every
         line when you want the full picture. Each month you update, Clarity keeps a private
@@ -99,48 +111,48 @@
       </p>
     </div>
 
-    <div class="cell">
-      <p class="label">Goals</p>
-      <h3 class="cell__title">Goals that fit how you save</h3>
-      <p class="cell__body">
+    <div class="cell" data-m="join">
+      <p class="label" data-m>Goals</p>
+      <h3 class="cell__title" data-m>Goals that fit how you save</h3>
+      <p class="cell__body" data-m>
         Save toward an amount or set up a monthly saving habit. Clarity keeps the progress current
         as your numbers change and tells you when a goal is achieved. With Premium, share a goal
         with your household partner.
       </p>
     </div>
 
-    <div class="cell">
-      <p class="label">Scenarios · Premium</p>
-      <h3 class="cell__title">Stress-test the plan</h3>
-      <p class="cell__body">
+    <div class="cell" data-m="join">
+      <p class="label" data-m>Scenarios · Premium</p>
+      <h3 class="cell__title" data-m>Stress-test the plan</h3>
+      <p class="cell__body" data-m>
         Lose the income. Watch rates climb. See a downturn arrive. Clarity re-runs your position
         against the shock and shows what actually breaks.
       </p>
     </div>
 
-    <div class="cell">
-      <p class="label">Debt</p>
-      <h3 class="cell__title">Know what to pay first</h3>
-      <p class="cell__body">
+    <div class="cell" data-m="join">
+      <p class="label" data-m>Debt</p>
+      <h3 class="cell__title" data-m>Know what to pay first</h3>
+      <p class="cell__body" data-m>
         Clarity tells you which debt to pay first: the one with the highest interest rate, which
         costs you the most for every dollar you owe. Beside it, your total debt and how much of
         your income goes to paying it.
       </p>
     </div>
 
-    <div class="cell">
-      <p class="label">Benchmarks · Premium</p>
-      <h3 class="cell__title">Context, not comparison</h3>
-      <p class="cell__body">
+    <div class="cell" data-m="join">
+      <p class="label" data-m>Benchmarks · Premium</p>
+      <h3 class="cell__title" data-m>Context, not comparison</h3>
+      <p class="cell__body" data-m>
         See how your position reads against households like yours, using published U.S. federal
         statistics and national household surveys — never other users' data.
       </p>
     </div>
 
-    <div class="cell">
-      <p class="label">Assistant</p>
-      <h3 class="cell__title">Ask in plain language</h3>
-      <p class="cell__body">
+    <div class="cell" data-m="join">
+      <p class="label" data-m>Assistant</p>
+      <h3 class="cell__title" data-m>Ask in plain language</h3>
+      <p class="cell__body" data-m>
         A built-in assistant that can see your numbers and answer questions about them — grounded
         in your actual position, not generic advice. Three questions a month on Free; regular use
         with Plus or Premium. Clarity also answers common questions, such as whether your
@@ -148,19 +160,19 @@
       </p>
     </div>
 
-    <div class="cell cell--wide">
-      <p class="label">Updates</p>
-      <h3 class="cell__title">One place to update your numbers</h3>
-      <p class="cell__body">
+    <div class="cell cell--wide" data-m="join">
+      <p class="label" data-m>Updates</p>
+      <h3 class="cell__title" data-m>One place to update your numbers</h3>
+      <p class="cell__body" data-m>
         “Update your numbers” takes you through the balances that are out of date, keeps what you
         type, and changes only what you answer.
       </p>
     </div>
 
-    <div class="cell cell--wide">
-      <p class="label">Scanning</p>
-      <h3 class="cell__title">Scan a statement</h3>
-      <p class="cell__body">
+    <div class="cell cell--wide" data-m="join">
+      <p class="label" data-m>Scanning</p>
+      <h3 class="cell__title" data-m>Scan a statement</h3>
+      <p class="cell__body" data-m>
         Photograph a statement, pay stub or pension statement, or pick a photo or file of one. Clarity reads it on your phone and
         removes your personal details, as far as it can recognise them, before the text is sent to
         read the figures; the picture or file stays on your phone. You check the figures, and see what
@@ -171,74 +183,77 @@
   </section>
 
   <!-- Privacy stance ---------------------------------------------------- -->
-  <section class="shell section">
+  <section class="shell section privacy">
     <div class="split">
-      <div class="section-head">
-        <p class="label">02 — Privacy</p>
-        <h2 class="statement">Your finances aren't the product.</h2>
+      <div class="section-head section-head--stick">
+        <p class="label" data-m>02 — Privacy</p>
+        <h2 class="statement" data-m>Your finances aren't the product.</h2>
       </div>
       <div>
         <ul class="claims">
-          <li><strong>No advertising or analytics SDKs.</strong> The app ships without third-party trackers.</li>
-          <li><strong>We don't sell your personal information.</strong> Not to anyone, for any purpose.</li>
-          <li><strong>The assistant sees figures, not identity.</strong> It is sent your figures — not your name, your email, or the names of your accounts and lenders. Clarity asks before you first use an AI feature, and you can turn them off in Settings.</li>
-          <li><strong>Deletion is real.</strong> Settings › Delete account, then entering your password and confirming, erases your account and its data immediately — not a deactivation.</li>
+          <li><strong data-m="side">No advertising or analytics SDKs.</strong> <span data-m="side">The app ships without third-party trackers.</span></li>
+          <li><strong data-m="side">We don't sell your personal information.</strong> <span data-m="side">Not to anyone, for any purpose.</span></li>
+          <li><strong data-m="side">The assistant sees figures, not identity.</strong> <span data-m="side">It is sent your figures — not your name, your email, or the names of your accounts and lenders. Clarity asks before you first use an AI feature, and you can turn them off in Settings.</span></li>
+          <li><strong data-m="side">Deletion is real.</strong> <span data-m="side">Settings › Delete account, then entering your password and confirming, erases your account and its data immediately — not a deactivation.</span></li>
         </ul>
-        <a class="link-more" href="privacy.html">Read the full Privacy Policy →</a>
+        <a class="link-more" href="privacy.html" data-m>Read the full Privacy Policy →</a>
       </div>
     </div>
   </section>
 
-  <hr class="rule">
+  <hr class="rule" data-m="rule">
 
   <!-- Languages --------------------------------------------------------- -->
-  <section class="shell section">
+  <section class="shell section languages">
     <div class="split">
       <div class="section-head">
-        <p class="label">03 — Languages</p>
-        <h2 class="headline">Eight languages,<br>switched live.</h2>
+        <p class="label" data-m>03 — Languages</p>
+        <h2 class="headline" aria-label="Eight languages, switched live."><span class="ln" aria-hidden="true"><span data-m="line">Eight languages,</span></span><br><span class="ln" aria-hidden="true"><span data-m="line">switched live.</span></span></h2>
       </div>
       <div class="prose-col">
-        <p>
+        <p data-m>
           Clarity is fully localised in English, Spanish, French, German, Italian, Portuguese,
           Japanese, and Persian — including right-to-left layout. Change the language in Settings
           and the whole app follows immediately, insights and explanations included.
         </p>
-        <p class="caption lang-list">
-          <span lang="en">English</span> · <span lang="es">Español</span> · <span lang="fr">Français</span> · <span lang="de">Deutsch</span> · <span lang="it">Italiano</span> · <span lang="pt">Português</span> · <span lang="ja">日本語</span> · <span lang="fa" dir="rtl">فارسی</span>
-        </p>
       </div>
     </div>
+    <p class="lang-list" data-m data-tl="--langs">
+      <span lang="en">English</span> · <span lang="es">Español</span> · <span lang="fr">Français</span> · <span lang="de">Deutsch</span> · <span lang="it">Italiano</span> · <span lang="pt">Português</span> · <span lang="ja">日本語</span> · <span lang="fa" dir="rtl">فارسی</span>
+    </p>
   </section>
 
-  <hr class="rule">
+  <hr class="rule" data-m="rule">
 
   <!-- Plans ------------------------------------------------------------- -->
-  <section class="shell section" id="plans">
-    <div class="split">
+  <section class="section plans" id="plans">
+    <div class="shell">
       <div class="section-head">
-        <p class="label">04 — Plans</p>
-        <h2 class="headline">Free, with optional<br>Plus and Premium plans.</h2>
+        <p class="label" data-m>04 — Plans</p>
+        <h2 class="headline" aria-label="Free, with optional Plus and Premium plans."><span class="ln" aria-hidden="true"><span data-m="line">Free, with optional</span></span><br><span class="ln" aria-hidden="true"><span data-m="line">Plus and Premium plans.</span></span></h2>
       </div>
-      <div>
-        <ul class="claims">
-          <li><strong>Free.</strong> Your two scores, a full balance sheet, goals, and which debt to pay first, with 3 questions to the assistant and 1 statement scan a month, and 30 days of history.</li>
-          <li><strong>Plus.</strong> Everything in Free, with the assistant and statement scanning for regular use (up to 300 questions and 30 scans a month) and personal explanations of your scores.</li>
-          <li><strong>Premium.</strong> Everything in Plus, with the stress test and What-ifs, How You Compare, Household for you and a partner, and your full history.</li>
-        </ul>
-        <p class="caption">
-          Plus and Premium are monthly or yearly subscriptions through Apple, and the yearly plans
-          can start with a free trial for new subscribers. Each plan's price is shown in the app
-          before you buy.
-        </p>
-      </div>
+    </div>
+    <ul class="plans__list grid--join">
+      <li class="plan" data-m="join"><strong data-m>Free.</strong> <span data-m>Your two scores, a full balance sheet, goals, and which debt to pay first, with 3 questions to the assistant and 1 statement scan a month, and 30 days of history.</span></li>
+      <li class="plan" data-m="join"><strong data-m>Plus.</strong> <span data-m>Everything in Free, with the assistant and statement scanning for regular use (up to 300 questions and 30 scans a month) and personal explanations of your scores.</span></li>
+      <li class="plan" data-m="join"><strong data-m>Premium.</strong> <span data-m>Everything in Plus, with the stress test and What-ifs, How You Compare, Household for you and a partner, and your full history.</span></li>
+    </ul>
+    <div class="shell">
+      <p class="caption plans__note" data-m>
+        Plus and Premium are monthly or yearly subscriptions through Apple, and the yearly plans
+        can start with a free trial for new subscribers. Each plan's price is shown in the app
+        before you buy.
+      </p>
     </div>
   </section>
 
   <!-- Close ------------------------------------------------------------- -->
-  <section class="shell section closing">
-    <h2 class="display">Start with what<br>you already know.</h2>
-    <div class="btn-row">
+  <section class="shell section closing" data-tl="--closing">
+    <div class="rings rings--closing" aria-hidden="true">
+      <span class="ring ring--a"><i></i></span><span class="ring ring--b"><i></i></span>
+    </div>
+    <h2 class="display" aria-label="Start with what you already know."><span class="ln" aria-hidden="true"><span data-m="line-in">Start with what</span></span><br><span class="ln" aria-hidden="true"><span data-m="line-in">you already know.</span></span></h2>
+    <div class="btn-row" data-m="in">
       <a class="btn btn--primary" href="https://apps.apple.com/app/clarity-by-promontory-ai/id6758964479" data-umami-event="App Store click">Download on the App&nbsp;Store</a>
     </div>
   </section>

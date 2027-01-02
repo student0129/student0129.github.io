@@ -1093,3 +1093,478 @@ table caption {
 
 /* The names of the app's buttons and screens stand out, as in the legal pages. */
 .account__panel strong { font-weight: 500; color: var(--fg); }
+
+/* --------------------------------------------------------------------------
+   15. Home page — layout
+   The resting state: what shows with reduced motion, without JavaScript and
+   in print. Complete by itself; section 16 adds the motion.
+   -------------------------------------------------------------------------- */
+
+/* Rings and cells move sideways: clip them so the page never gets wider.
+   `clip` is not a scroll container, so sticky boxes still stick. */
+.home { overflow-x: clip; }
+/* Older browsers without `clip` get the static page (motion.js stays off);
+   only the hero's rings would still reach past the edge there. */
+@supports not (overflow-x: clip) { .home .hero { overflow: hidden; } }
+
+/* Reading progress along the masthead's lower edge (drawn only with motion). */
+.progress {
+  position: absolute;
+  inset: auto 0 -1px 0;
+  height: 1px;
+  background: var(--accent);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+}
+
+/* A heading line (.ln) and a hero word (.w) are windows; the text inside moves. */
+.home .ln, .home .w { display: inline-block; max-width: 100%; vertical-align: top; }
+.home .ln > span, .home .w > span { display: inline-block; }
+
+/* Two rings. Shapes only: no numbers, no fill level. Each moves by a share of
+   its own width (56% apart, 32% overlapped, 0 merged), so it fits every size. */
+.home .rings {
+  --ring: 200px;
+  position: relative;
+  height: var(--ring);
+  pointer-events: none;
+}
+.home .ring {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: var(--ring);
+  height: var(--ring);
+  margin-left: calc(var(--ring) / -2);
+}
+.home .ring > i {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  border: 1.5px solid rgb(var(--fg-rgb) / 0.42);
+  background: rgb(var(--fg-rgb) / 0.025);
+}
+.home .ring--b > i {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 7%, transparent);
+}
+.home .ring--a { transform: translateX(-32%); }
+.home .ring--b { transform: translateX(32%); }
+
+/* `h1.display { margin: 0 }` outranked `.hero__title`, so the title's gap
+   above the lede never applied. */
+.home .hero__title { margin-bottom: var(--sp-xl); }
+
+/* Hero rings: under the text on small screens, beside it on wide ones. */
+.home .hero { position: relative; }
+.home .rings--hero { --ring: 112px; margin-top: var(--sp-2xl); width: calc(var(--ring) * 2.12); }
+@media (min-width: 1000px) {
+  .home .rings--hero {
+    --ring: clamp(260px, 24vw, 360px);
+    position: absolute;
+    top: 50%;
+    left: 65%;
+    width: calc(var(--ring) * 2.12);
+    margin-top: calc(var(--ring) / -2);
+  }
+}
+
+/* Scores: the heading and rings stay beside the three paragraphs. */
+.home .rings--scores { --ring: 96px; }
+@media (max-width: 859px) {
+  /* The band sticks for the whole section, so no wrapper may end before it. */
+  .home .scores__split { display: block; }
+  .home .scores__side { display: contents; }
+  .home .scores__prose { margin-top: var(--sp-xl); }
+  .home .rings--scores { margin-top: var(--sp-lg); }
+}
+/* A phone held sideways is too short for a pinned band: there it scrolls. */
+@media (max-width: 859px) and (min-height: 560px) {
+  .home .rings--scores {
+    position: sticky;
+    top: 60px;
+    z-index: 2;
+    margin: var(--sp-lg) calc(var(--sp-lg) * -1) 0;
+    padding-block: var(--sp-md);
+    height: calc(var(--ring) + 2 * var(--sp-md));
+    background: var(--bg);
+    border-bottom: 1px solid var(--divider);
+  }
+  .home .rings--scores .ring { top: var(--sp-md); }
+  /* Masthead 60 + ring 96 + padding 32: what covers the paragraphs (and so the
+     rings they drive). A plain number: motion.js reads it. */
+  .home .scores__prose { --m-top: 188px; }
+}
+@media (min-width: 860px) {
+  .home .rings--scores { --ring: clamp(150px, 15vw, 200px); margin-top: var(--sp-2xl); width: calc(var(--ring) * 1.64); }
+  .home .scores__side { position: sticky; top: 112px; }
+  .home .scores__prose { font-size: clamp(1.125rem, 1.55vw, 1.3125rem); line-height: 1.55; }
+}
+
+/* Cards and plans: each cell draws its own hairlines, so it can move. At rest
+   the lines fall where the grid's 1px gaps drew them: between cells, none at
+   the outer sides. */
+.home .grid--join {
+  gap: 0;
+  background: none;
+  overflow: clip;
+}
+.home .grid.grid--join { border-bottom: 0; }
+.home .grid--join > .cell { border-bottom: 1px solid var(--divider); }
+@media (min-width: 700px) and (max-width: 999px) {
+  .home .grid--join > .cell:nth-child(2n+1):not(.cell--wide) { border-inline-end: 1px solid var(--divider); }
+}
+@media (min-width: 1000px) {
+  .home .grid--join > .cell:not(:nth-child(3n)):not(.cell--wide) { border-inline-end: 1px solid var(--divider); }
+  .home .grid--join > .cell { padding: var(--sp-2xl) var(--sp-xl); }
+}
+
+/* Privacy. Each claim's lead-in sits above its sentence at every width (beside
+   it, in a half-width column, it wrapped a word to a line). */
+.home .claims li {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: var(--sp-md);
+  row-gap: var(--sp-xs);
+}
+.home .claims li::before { grid-row: 1 / span 2; }
+/* The serif has one weight; the <h2>'s default bold was synthesised. */
+.home .statement { font-weight: 400; }
+@media (min-width: 860px) {
+  .home .section-head--stick { position: sticky; top: 112px; }
+  .home .privacy .statement { font-size: clamp(2.25rem, 4.4vw, 3.25rem); line-height: 1.1; }
+}
+
+/* Languages: the eight names as one large line. */
+.home .lang-list {
+  margin: var(--sp-2xl) 0 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.625rem, 3.3vw, 2.5rem);
+  font-weight: 400;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+  color: var(--fg-tertiary);
+  text-wrap: balance;
+}
+.home .lang-list span { display: inline-block; color: var(--fg); }
+@media (min-width: 860px) { .home .lang-list { margin-top: var(--sp-3xl); text-align: center; } }
+
+/* Plans: three cells of one sheet. */
+.home .plans__list {
+  list-style: none;
+  margin: var(--sp-2xl) 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: 1fr;
+  border-block: 1px solid var(--divider);
+}
+@media (min-width: 860px) { .home .plans__list { grid-template-columns: repeat(3, 1fr); } }
+.home .plan {
+  padding: var(--sp-xl) var(--sp-lg);
+  font-size: 15px;
+  font-weight: 300;
+  line-height: 1.6;
+  color: var(--fg-secondary);
+}
+@media (min-width: 1000px) { .home .plan { padding: var(--sp-2xl) var(--sp-xl); } }
+.home .plan + .plan { border-top: 1px solid var(--divider); }
+@media (min-width: 860px) {
+  .home .plan + .plan { border-top: 0; border-inline-start: 1px solid var(--divider); }
+}
+.home .plan span { display: block; }
+.home .plan strong {
+  display: block;
+  margin-bottom: var(--sp-sm);
+  font-family: var(--font-display);
+  font-size: 1.75rem;
+  font-weight: 400;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  color: var(--fg);
+}
+.home .plans__note { max-width: 62ch; margin: var(--sp-xl) 0 0; }
+
+/* Closing: one ring behind the last line. */
+.home .closing { position: relative; isolation: isolate; }
+.home .rings--closing {
+  --ring: min(84vw, 440px);
+  position: absolute;
+  inset: 50% 0 auto 0;
+  margin-top: calc(var(--ring) / -2);
+  z-index: -1;
+}
+.home .rings--closing .ring { transform: none; }
+.home .rings--closing .ring--a > i { border-color: transparent; }
+@media (min-width: 768px) { .home .closing { padding-block: 168px; } }
+
+/* --------------------------------------------------------------------------
+   16. Home page — motion
+   Applies only while motion.js has put class "m" on <html> (not with reduced
+   motion). Every piece has one animation whose clock is the scroll position,
+   so it plays backward when scrolling up. Transform and opacity only.
+
+     arrive  first 18% of the piece's trip up the screen
+     rest    18% to 86%
+     leave   last 14%, under the masthead
+
+   Pieces follow one another: 4% of the trip per column (--c), 2.5% per step
+   in a group (--k). Without scroll-driven animations the script adds "m-js"
+   and sets each paused animation's time itself, from these properties:
+     --m-mode  cover | entry | exit | root | page
+     --m-src   self, or the data-tl name of the element that drives it
+     --m-a, --m-b  start and end, in % of the range (root: % of screen height)
+     --m-top   height covered at the top (the masthead, 60px)
+   Keep them plain numbers.
+   -------------------------------------------------------------------------- */
+
+@keyframes m-pass {
+  0%   { opacity: 0; transform: translate3d(0, 24px, 0); animation-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1); }
+  18%  { opacity: 1; transform: none; }
+  86%  { opacity: 1; transform: none; animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.4); }
+  100% { opacity: 0; transform: translate3d(0, -14px, 0); }
+}
+@keyframes m-side {
+  0%   { opacity: 0; transform: translate3d(28px, 0, 0); animation-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1); }
+  18%  { opacity: 1; transform: none; }
+  86%  { opacity: 1; transform: none; animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.4); }
+  100% { opacity: 0; transform: translate3d(0, -14px, 0); }
+}
+@keyframes m-line {
+  0%   { opacity: 1; transform: translate3d(0, 112%, 0); animation-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1); }
+  18%  { opacity: 1; transform: none; }
+  86%  { opacity: 1; transform: none; animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.4); }
+  100% { opacity: 0; transform: translate3d(0, -40%, 0); }
+}
+@keyframes m-line-in  { from { transform: translate3d(0, 112%, 0); } to { transform: none; } }
+@keyframes m-in       { from { opacity: 0; transform: translate3d(0, 24px, 0); } to { opacity: 1; transform: none; } }
+@keyframes m-leave    { from { opacity: 1; transform: none; } to { opacity: 0; transform: translate3d(0, -20px, 0); } }
+@keyframes m-join     { from { opacity: 0; transform: translate3d(var(--dx, 0px), 48px, 0) scale(0.95); } to { opacity: 1; transform: none; } }
+@keyframes m-rule     { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes m-fade-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes m-gather   { from { opacity: 0; transform: translate3d(var(--sx, 0px), var(--sy, 0px), 0); } to { opacity: 1; transform: none; } }
+@keyframes m-drift    { from { transform: none; } to { transform: translate3d(0, 72px, 0); } }
+/* Rings: the outer span is where a ring rests, the inner <i> how it arrives. */
+@keyframes m-ring-in-a { from { opacity: 0; transform: translateX(-45%) scale(0.86); } to { opacity: 1; transform: none; } }
+@keyframes m-ring-in-b { from { opacity: 0; transform: translateX(45%) scale(0.86); }  to { opacity: 1; transform: none; } }
+@keyframes m-near-a    { from { transform: translateX(-56%); } to { transform: translateX(-32%); } }
+@keyframes m-near-b    { from { transform: translateX(56%); }  to { transform: translateX(32%); } }
+@keyframes m-merge-a   { from { transform: translateX(-32%); } to { transform: translateX(0); } }
+@keyframes m-merge-b   { from { transform: translateX(32%); }  to { transform: translateX(0); } }
+@keyframes m-close-a   { from { opacity: 0; transform: translateX(-60%); } to { opacity: 1; transform: translateX(0); } }
+@keyframes m-close-b   { from { opacity: 0; transform: translateX(60%); }  to { opacity: 1; transform: translateX(0); } }
+/* The hero's entrance on load: the one timed animation. */
+@keyframes m-rise { from { opacity: 0; transform: translate3d(0, 20px, 0); } }
+@keyframes m-word { from { transform: translate3d(0, 112%, 0); } }
+
+/* Each cell's side and column. */
+@media (min-width: 700px) {
+  .home .grid--join > .cell:nth-child(2n+1) { --dx: -32px; --c: 0; }
+  .home .grid--join > .cell:nth-child(2n)   { --dx: 32px;  --c: 1; }
+  .home .grid--join > .cell--wide           { --dx: 0px;   --c: 0; }
+}
+@media (min-width: 1000px) {
+  .home .grid--join > .cell:nth-child(3n+1) { --dx: -40px; --c: 0; }
+  .home .grid--join > .cell:nth-child(3n+2) { --dx: 0px;   --c: 1; }
+  .home .grid--join > .cell:nth-child(3n)   { --dx: 40px;  --c: 2; }
+  .home .grid--join > .cell--wide           { --dx: 0px;   --c: 0; }
+}
+@media (min-width: 860px) {
+  .home .plan:nth-child(1) { --dx: -40px; --c: 0; }
+  .home .plan:nth-child(2) { --c: 1; }
+  .home .plan:nth-child(3) { --dx: 40px; --c: 2; }
+}
+/* Where each language name starts. */
+.home .lang-list span:nth-of-type(1) { --sx: -56px; --sy: -18px; }
+.home .lang-list span:nth-of-type(2) { --sx: -34px; --sy: 26px; }
+.home .lang-list span:nth-of-type(3) { --sx: -14px; --sy: -30px; }
+.home .lang-list span:nth-of-type(4) { --sx: -6px;  --sy: 34px; }
+.home .lang-list span:nth-of-type(5) { --sx: 8px;   --sy: -34px; }
+.home .lang-list span:nth-of-type(6) { --sx: 18px;  --sy: 28px; }
+.home .lang-list span:nth-of-type(7) { --sx: 36px;  --sy: -24px; }
+.home .lang-list span:nth-of-type(8) { --sx: 56px;  --sy: 20px; }
+@media (min-width: 860px) {
+  .home .lang-list span:nth-of-type(1) { --sx: -150px; --sy: -26px; }
+  .home .lang-list span:nth-of-type(2) { --sx: -104px; --sy: 40px; }
+  .home .lang-list span:nth-of-type(3) { --sx: -60px;  --sy: -46px; }
+  .home .lang-list span:nth-of-type(4) { --sx: -20px;  --sy: 52px; }
+  .home .lang-list span:nth-of-type(5) { --sx: 20px;   --sy: -52px; }
+  .home .lang-list span:nth-of-type(6) { --sx: 60px;   --sy: 44px; }
+  .home .lang-list span:nth-of-type(7) { --sx: 104px;  --sy: -38px; }
+  .home .lang-list span:nth-of-type(8) { --sx: 150px;  --sy: 30px; }
+}
+
+@media screen and (prefers-reduced-motion: no-preference) {
+
+  /* The windows clip only while motion is on; the padding keeps ascenders,
+     descenders and the italic's overhang inside. */
+  html.m .ln, html.m .w {
+    overflow: clip;
+    padding: 0.16em 0.06em;
+    margin: -0.16em -0.06em;
+  }
+
+  /* Every scroll-linked element: one clock, one range formula. */
+  html.m [data-m],
+  html.m .progress,
+  html.m .rings--scores,
+  html.m .rings--scores .ring,
+  html.m .rings--scores .ring > i,
+  html.m .rings--hero .ring,
+  html.m .rings--closing .ring,
+  html.m .lang-list span {
+    animation-duration: auto;
+    animation-timing-function: linear;
+    animation-fill-mode: both;
+    animation-timeline: view(block var(--m-top, 60px) 0px);
+    animation-range:
+      cover calc((var(--m-a) + var(--c, 0) * 4 + var(--k) * 2.5) * 1%)
+      cover calc((var(--m-b) + var(--c, 0) * 4 + var(--k) * 2.5) * 1%);
+    --m-mode: cover;
+    --m-src: self;
+    --m-a: 0;
+    --m-b: 100;
+    --k: 0;
+  }
+
+  /* Text pieces. */
+  html.m [data-m]              { animation-name: m-pass; }
+  html.m [data-m="side"]       { animation-name: m-side; }
+  html.m [data-m="line"]       { animation-name: m-line; }
+  html.m [data-m="join"]       { animation-name: m-join; --m-b: 24; animation-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1); }
+  html.m [data-m="rule"]       { animation-name: m-rule; --m-b: 30; transform-origin: 0 50%; animation-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1); }
+  /* The last section can't cross the whole screen: it arrives early, and stays. */
+  html.m [data-m="in"]         { animation-name: m-in; --m-b: 18; animation-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1); }
+  html.m [data-m="line-in"]    { animation-name: m-line-in; --m-b: 20; animation-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1); }
+
+  /* Order inside a group. */
+  html.m .ln:nth-of-type(1) > [data-m]            { --k: 1; }
+  html.m .ln:nth-of-type(2) > [data-m]            { --k: 2; }
+  html.m .statement[data-m]                       { --k: 1; }
+  html.m .cell__title[data-m], html.m .plan > span[data-m], html.m .claims span[data-m] { --k: 1; }
+  html.m .cell__body[data-m]                      { --k: 2; }
+  html.m .closing .btn-row[data-m]                { --k: 3; }
+  html.m .lang-list[data-m]                       { --k: 5; }   /* its dots come with the names */
+
+  /* Hero: arrives once on load, then each row leaves as it nears the masthead. */
+  html.m .hero__eyebrow,
+  html.m .hero__lede,
+  html.m .hero__actions .btn,
+  html.m .hero__note           { animation: m-rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }
+  html.m .hero .w > span       { animation: m-word 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }
+  html.m .hero .w:nth-child(1) > span { animation-delay: 0.06s; }
+  html.m .hero .w:nth-child(2) > span { animation-delay: 0.12s; }
+  html.m .hero .w:nth-child(3) > span { animation-delay: 0.18s; }
+  html.m .hero .w:nth-child(4) > span { animation-delay: 0.24s; }
+  html.m .hero__lede                  { animation-delay: 0.34s; }
+  html.m .hero__actions .btn          { animation-delay: 0.44s; }
+  html.m .hero__actions .btn + .btn   { animation-delay: 0.50s; }
+  html.m .hero__note                  { animation-delay: 0.58s; }
+  html.m .rings--hero .ring--a > i    { animation: m-ring-in-a 0.9s 0.35s cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }
+  html.m .rings--hero .ring--b > i    { animation: m-ring-in-b 0.9s 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }
+
+  html.m [data-m="exit"] {
+    animation-name: m-leave;
+    animation-range: exit calc(0% - 56px) exit 100%;
+    --m-mode: exit;
+  }
+  html.m [data-m="drift"] {
+    animation-name: m-drift;
+    animation-timeline: scroll(root block);
+    animation-range: calc(var(--m-a) * 1vh) calc(var(--m-b) * 1vh);
+    --m-mode: root;
+    --m-b: 90;
+  }
+  html.m .rings--hero .ring {
+    animation-timeline: scroll(root block);
+    animation-range: calc(var(--m-a) * 1vh) calc(var(--m-b) * 1vh);
+    --m-mode: root;
+    --m-b: 70;
+  }
+  html.m .rings--hero .ring--a { animation-name: m-near-a; }
+  html.m .rings--hero .ring--b { animation-name: m-near-b; }
+
+  html.m .progress {
+    animation-name: m-rule;
+    animation-timeline: scroll(root block);
+    animation-range: normal;
+    --m-mode: page;
+  }
+
+  /* Scores: Risk brings the first ring, Opportunity the second, and the last
+     paragraph joins them into one. */
+  html.m .scores { timeline-scope: --score-1, --score-2, --score-3; }
+  html.m [data-tl="--score-1"] { view-timeline: --score-1 block; }
+  html.m [data-tl="--score-2"] { view-timeline: --score-2 block; }
+  html.m [data-tl="--score-3"] { view-timeline: --score-3 block; }
+  html.m [data-tl="--langs"]   { view-timeline: --langs block; }
+  html.m [data-tl="--closing"] { view-timeline: --closing block; }
+  html.m [data-tl]             { view-timeline-inset: var(--m-top, 60px) 0px; }
+
+  html.m .scores__p    { margin-block: 0 16vh; }
+  html.m .scores__p--3 { margin-bottom: 8vh; }
+
+  html.m .rings--scores .ring--a > i { animation-name: m-ring-in-a; animation-timeline: --score-1; --m-src: --score-1; --m-a: 6;  --m-b: 30; }
+  html.m .rings--scores .ring--b > i { animation-name: m-ring-in-b; animation-timeline: --score-2; --m-src: --score-2; --m-a: 22; --m-b: 46; }
+  html.m .rings--scores .ring        { animation-timeline: --score-3; --m-src: --score-3; --m-a: 34; --m-b: 62; animation-timing-function: ease-in-out; }
+  html.m .rings--scores .ring--a     { animation-name: m-merge-a; }
+  html.m .rings--scores .ring--b     { animation-name: m-merge-b; }
+  html.m .rings--scores              { animation-name: m-fade-out; animation-timeline: --score-3; --m-src: --score-3; --m-a: 84; --m-b: 100; }
+
+  /* Languages: the names gather into their line, one after another. */
+  html.m .lang-list span {
+    animation-name: m-gather;
+    animation-timeline: --langs;
+    animation-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1);
+    --m-src: --langs;
+    --m-a: 2;
+    --m-b: 26;
+  }
+  html.m .lang-list span:nth-of-type(2) { --k: 1; }
+  html.m .lang-list span:nth-of-type(3) { --k: 2; }
+  html.m .lang-list span:nth-of-type(4) { --k: 3; }
+  html.m .lang-list span:nth-of-type(5) { --k: 4; }
+  html.m .lang-list span:nth-of-type(6) { --k: 5; }
+  html.m .lang-list span:nth-of-type(7) { --k: 6; }
+  html.m .lang-list span:nth-of-type(8) { --k: 7; }
+
+  /* Closing: two rings become one. */
+  html.m .rings--closing .ring {
+    animation-timeline: --closing;
+    animation-range: entry calc(var(--m-a) * 1%) entry calc(var(--m-b) * 1%);
+    animation-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1);
+    --m-src: --closing;
+    --m-mode: entry;
+    --m-a: 10;
+  }
+  html.m .rings--closing .ring--a { animation-name: m-close-a; }
+  html.m .rings--closing .ring--b { animation-name: m-close-b; }
+  html.m .home .rings--closing .ring--a > i { border-color: rgb(var(--fg-rgb) / 0.42); }
+
+  /* Without scroll-driven animations: the same animations, one second long
+     and paused; motion.js sets their time. */
+  html.m-js [data-m],
+  html.m-js .progress,
+  html.m-js .rings--scores,
+  html.m-js .rings--scores .ring,
+  html.m-js .rings--scores .ring > i,
+  html.m-js .rings--hero .ring,
+  html.m-js .rings--closing .ring,
+  html.m-js .lang-list span {
+    animation-timeline: auto !important;
+    animation-range: normal !important;
+    animation-duration: 1s !important;
+    animation-play-state: paused !important;
+  }
+}
+
+/* Laptop: one paragraph on screen at a time, so they stand further apart and
+   the ring steps start sooner. */
+@media screen and (prefers-reduced-motion: no-preference) and (min-width: 860px) {
+  html.m .scores__p    { margin-block: 0 34vh; }
+  html.m .scores__p--1 { margin-top: 6vh; }
+  html.m .scores__p--3 { margin-bottom: 26vh; }
+  html.m .rings--scores .ring--a > i { --m-a: 0; --m-b: 26; }
+  html.m .rings--scores .ring--b > i { --m-a: 0; --m-b: 26; }
+  html.m .rings--scores .ring        { --m-a: 4; --m-b: 42; }
+}
