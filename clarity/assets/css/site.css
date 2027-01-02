@@ -1103,7 +1103,9 @@ table caption {
 /* Rings and cells move sideways: clip them so the page never gets wider.
    `clip` is not a scroll container, so sticky boxes still stick. */
 .home { overflow-x: clip; }
-@supports not (overflow-x: clip) { .home { overflow-x: hidden; } }
+/* Older browsers without `clip` get the static page (motion.js stays off);
+   only the hero's rings would still reach past the edge there. */
+@supports not (overflow-x: clip) { .home .hero { overflow: hidden; } }
 
 /* Reading progress along the masthead's lower edge (drawn only with motion). */
 .progress {
@@ -1175,6 +1177,10 @@ table caption {
   .home .scores__split { display: block; }
   .home .scores__side { display: contents; }
   .home .scores__prose { margin-top: var(--sp-xl); }
+  .home .rings--scores { margin-top: var(--sp-lg); }
+}
+/* A phone held sideways is too short for a pinned band: there it scrolls. */
+@media (max-width: 859px) and (min-height: 560px) {
   .home .rings--scores {
     position: sticky;
     top: 60px;
@@ -1186,8 +1192,9 @@ table caption {
     border-bottom: 1px solid var(--divider);
   }
   .home .rings--scores .ring { top: var(--sp-md); }
-  /* Masthead 60 + ring 96 + padding 32. A plain number: motion.js reads it. */
-  .home .scores { --m-top: 188px; }
+  /* Masthead 60 + ring 96 + padding 32: what covers the paragraphs (and so the
+     rings they drive). A plain number: motion.js reads it. */
+  .home .scores__prose { --m-top: 188px; }
 }
 @media (min-width: 860px) {
   .home .rings--scores { --ring: clamp(150px, 15vw, 200px); margin-top: var(--sp-2xl); width: calc(var(--ring) * 1.64); }

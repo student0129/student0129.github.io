@@ -6,9 +6,10 @@
 (function () {
   var root = document.documentElement;
   if (!window.matchMedia || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  // Without overflow-x: clip the moving pieces could widen the page: stay static.
+  if (!window.CSS || !CSS.supports || !CSS.supports('overflow-x', 'clip')) return;
 
-  var native = window.CSS && CSS.supports &&
-    CSS.supports('animation-timeline: view()') && CSS.supports('timeline-scope: --a');
+  var native = CSS.supports('animation-timeline: view()') && CSS.supports('timeline-scope: --a');
   if (native) { root.classList.add('m'); return; }
 
   if (!document.getAnimations || !window.requestAnimationFrame) return;
@@ -18,6 +19,7 @@
   var LEAD = 56;      // "exit" starts this many px before the element meets the masthead
   var items = [];
   var queued = false;
+  var scrollMax = 0;
 
   function num(cs, name, fallback) {
     var v = parseFloat(cs.getPropertyValue(name));
@@ -67,6 +69,7 @@
       };
     });
     boxes.forEach(function (b) { b.style.position = ''; });
+    scrollMax = root.scrollHeight;
     items.forEach(function (it) {
       var i = boxes.indexOf(it.box);
       if (i >= 0) it.travel = stickyTravel(it.box, rest[i]);
@@ -76,7 +79,7 @@
   function update() {
     queued = false;
     var H = window.innerHeight, sy = window.pageYOffset;
-    var max = root.scrollHeight - H;
+    var max = scrollMax - H;
     for (var i = 0; i < items.length; i++) {
       var it = items[i], p;
       var top = it.y - sy;
@@ -99,15 +102,25 @@
     if (!queued) { queued = true; requestAnimationFrame(guard(update)); }
   }
   function remeasure() { collect(); update(); }
+  var resizing = false;
+  function onResize() {
+    if (!resizing) { resizing = true; requestAnimationFrame(guard(function () { resizing = false; remeasure(); })); }
+  }
   function guard(fn) {
     return function () { try { fn(); } catch (e) { off(); } };
   }
 
-  document.addEventListener('DOMContentLoaded', guard(function () {
+  // Start as soon as the page is parsed, without waiting for deferred scripts.
+  var started = false;
+  function start() {
+    if (started || document.readyState === 'loading') return;
+    started = true;
     remeasure();
     window.addEventListener('scroll', queue, { passive: true });
-    window.addEventListener('resize', guard(remeasure));
+    window.addEventListener('resize', onResize);
     window.addEventListener('load', guard(remeasure));
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(guard(remeasure));
-  }));
+  }
+  document.addEventListener('readystatechange', guard(start));
+  guard(start)();
 })();
