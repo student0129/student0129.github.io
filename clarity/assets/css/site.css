@@ -1101,11 +1101,9 @@ table caption {
    -------------------------------------------------------------------------- */
 
 /* Rings and cells move sideways: clip them so the page never gets wider.
-   `clip` is not a scroll container, so sticky boxes still stick. */
+   `clip` is not a scroll container, so sticky boxes still stick. Browsers
+   without it get the static page (motion.js stays off). */
 .home { overflow-x: clip; }
-/* Older browsers without `clip` get the static page (motion.js stays off);
-   only the hero's rings would still reach past the edge there. */
-@supports not (overflow-x: clip) { .home .hero { overflow: hidden; } }
 
 /* Reading progress along the masthead's lower edge (drawn only with motion). */
 .progress {
@@ -1155,20 +1153,6 @@ table caption {
 /* `h1.display { margin: 0 }` outranked `.hero__title`, so the title's gap
    above the lede never applied. */
 .home .hero__title { margin-bottom: var(--sp-xl); }
-
-/* Hero rings: under the text on small screens, beside it on wide ones. */
-.home .hero { position: relative; }
-.home .rings--hero { --ring: 112px; margin-top: var(--sp-2xl); width: calc(var(--ring) * 2.12); }
-@media (min-width: 1000px) {
-  .home .rings--hero {
-    --ring: clamp(260px, 24vw, 360px);
-    position: absolute;
-    top: 50%;
-    left: 65%;
-    width: calc(var(--ring) * 2.12);
-    margin-top: calc(var(--ring) / -2);
-  }
-}
 
 /* Scores: the heading and rings stay beside the three paragraphs. */
 .home .rings--scores { --ring: 96px; }
@@ -1311,9 +1295,9 @@ table caption {
    Pieces follow one another: 4% of the trip per column (--c), 2.5% per step
    in a group (--k). Without scroll-driven animations the script adds "m-js"
    and sets each paused animation's time itself, from these properties:
-     --m-mode  cover | entry | exit | root | page
+     --m-mode  cover | entry | exit | page
      --m-src   self, or the data-tl name of the element that drives it
-     --m-a, --m-b  start and end, in % of the range (root: % of screen height)
+     --m-a, --m-b  start and end, in % of the range
      --m-top   height covered at the top (the masthead, 60px)
    Keep them plain numbers.
    -------------------------------------------------------------------------- */
@@ -1343,12 +1327,9 @@ table caption {
 @keyframes m-rule     { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @keyframes m-fade-out { from { opacity: 1; } to { opacity: 0; } }
 @keyframes m-gather   { from { opacity: 0; transform: translate3d(var(--sx, 0px), var(--sy, 0px), 0); } to { opacity: 1; transform: none; } }
-@keyframes m-drift    { from { transform: none; } to { transform: translate3d(0, 72px, 0); } }
 /* Rings: the outer span is where a ring rests, the inner <i> how it arrives. */
 @keyframes m-ring-in-a { from { opacity: 0; transform: translateX(-45%) scale(0.86); } to { opacity: 1; transform: none; } }
 @keyframes m-ring-in-b { from { opacity: 0; transform: translateX(45%) scale(0.86); }  to { opacity: 1; transform: none; } }
-@keyframes m-near-a    { from { transform: translateX(-56%); } to { transform: translateX(-32%); } }
-@keyframes m-near-b    { from { transform: translateX(56%); }  to { transform: translateX(32%); } }
 @keyframes m-merge-a   { from { transform: translateX(-32%); } to { transform: translateX(0); } }
 @keyframes m-merge-b   { from { transform: translateX(32%); }  to { transform: translateX(0); } }
 @keyframes m-close-a   { from { opacity: 0; transform: translateX(-60%); } to { opacity: 1; transform: translateX(0); } }
@@ -1404,15 +1385,18 @@ table caption {
     margin: -0.16em -0.06em;
   }
 
-  /* Every scroll-linked element: one clock, one range formula. */
+  /* Every scroll-linked element: one clock, one range formula. Moving pieces
+     never anchor the scroll position (the browser keeps the still layout
+     around them in place instead), so a reload returns to the same spot
+     whatever state they are in while the page loads. */
   html.m [data-m],
   html.m .progress,
   html.m .rings--scores,
   html.m .rings--scores .ring,
   html.m .rings--scores .ring > i,
-  html.m .rings--hero .ring,
   html.m .rings--closing .ring,
   html.m .lang-list span {
+    overflow-anchor: none;
     animation-duration: auto;
     animation-timing-function: linear;
     animation-fill-mode: both;
@@ -1446,44 +1430,34 @@ table caption {
   html.m .closing .btn-row[data-m]                { --k: 3; }
   html.m .lang-list[data-m]                       { --k: 5; }   /* its dots come with the names */
 
-  /* Hero: arrives once on load, then each row leaves as it nears the masthead. */
-  html.m .hero__eyebrow,
-  html.m .hero__lede,
-  html.m .hero__actions .btn,
-  html.m .hero__note           { animation: m-rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }
-  html.m .hero .w > span       { animation: m-word 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }
-  html.m .hero .w:nth-child(1) > span { animation-delay: 0.06s; }
-  html.m .hero .w:nth-child(2) > span { animation-delay: 0.12s; }
-  html.m .hero .w:nth-child(3) > span { animation-delay: 0.18s; }
-  html.m .hero .w:nth-child(4) > span { animation-delay: 0.24s; }
-  html.m .hero__lede                  { animation-delay: 0.34s; }
-  html.m .hero__actions .btn          { animation-delay: 0.44s; }
-  html.m .hero__actions .btn + .btn   { animation-delay: 0.50s; }
-  html.m .hero__note                  { animation-delay: 0.58s; }
-  html.m .rings--hero .ring--a > i    { animation: m-ring-in-a 0.9s 0.35s cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }
-  html.m .rings--hero .ring--b > i    { animation: m-ring-in-b 0.9s 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }
+  /* Hero: arrives once when the page is opened ("m-intro"; not on a reload
+     or a return, which would first show the page and then hide it), then each
+     row leaves as it nears the masthead. The entrance holds its first frame,
+     the hero empty, until the fonts are in ("m-go"), so no word reflows. */
+  html.m-intro .hero__eyebrow,
+  html.m-intro .hero__lede,
+  html.m-intro .hero__actions .btn,
+  html.m-intro .hero__note           { animation: m-rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }
+  html.m-intro .hero .w > span       { animation: m-word 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }
+  html.m-intro .hero .w:nth-child(1) > span { animation-delay: 0.06s; }
+  html.m-intro .hero .w:nth-child(2) > span { animation-delay: 0.12s; }
+  html.m-intro .hero .w:nth-child(3) > span { animation-delay: 0.18s; }
+  html.m-intro .hero .w:nth-child(4) > span { animation-delay: 0.24s; }
+  html.m-intro .hero__lede                  { animation-delay: 0.34s; }
+  html.m-intro .hero__actions .btn          { animation-delay: 0.44s; }
+  html.m-intro .hero__actions .btn + .btn   { animation-delay: 0.50s; }
+  html.m-intro .hero__note                  { animation-delay: 0.58s; }
+  html.m-intro:not(.m-go) .hero__eyebrow,
+  html.m-intro:not(.m-go) .hero__lede,
+  html.m-intro:not(.m-go) .hero__actions .btn,
+  html.m-intro:not(.m-go) .hero__note,
+  html.m-intro:not(.m-go) .hero .w > span { animation-play-state: paused; }
 
   html.m [data-m="exit"] {
     animation-name: m-leave;
     animation-range: exit calc(0% - 56px) exit 100%;
     --m-mode: exit;
   }
-  html.m [data-m="drift"] {
-    animation-name: m-drift;
-    animation-timeline: scroll(root block);
-    animation-range: calc(var(--m-a) * 1vh) calc(var(--m-b) * 1vh);
-    --m-mode: root;
-    --m-b: 90;
-  }
-  html.m .rings--hero .ring {
-    animation-timeline: scroll(root block);
-    animation-range: calc(var(--m-a) * 1vh) calc(var(--m-b) * 1vh);
-    --m-mode: root;
-    --m-b: 70;
-  }
-  html.m .rings--hero .ring--a { animation-name: m-near-a; }
-  html.m .rings--hero .ring--b { animation-name: m-near-b; }
-
   html.m .progress {
     animation-name: m-rule;
     animation-timeline: scroll(root block);
@@ -1548,7 +1522,6 @@ table caption {
   html.m-js .rings--scores,
   html.m-js .rings--scores .ring,
   html.m-js .rings--scores .ring > i,
-  html.m-js .rings--hero .ring,
   html.m-js .rings--closing .ring,
   html.m-js .lang-list span {
     animation-timeline: auto !important;
